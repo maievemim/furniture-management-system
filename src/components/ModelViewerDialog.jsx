@@ -153,7 +153,8 @@ export default function ModelViewerDialog({ product, onClose }) {
             camera-controls=""
             touch-action="pan-y"
             shadow-intensity="1"
-            ar=""
+            // ต้องเป็น true: React 19 ตั้งค่าเป็น property ของ element ถ้าเขียน ar="" จะได้ el.ar = "" (เท็จ) AR จะถูกปิด
+            ar={true}
             ar-modes="scene-viewer webxr quick-look"
             ar-scale="fixed"
             data-testid="model-viewer"

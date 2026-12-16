@@ -65,6 +65,8 @@ test('กดดูแบบ 3D แล้วโหลดโมเดล .glb ไ�
   // React ตั้ง src เป็น property ของ custom element ไม่ใช่ attribute
   expect(await viewer.evaluate((el) => el.src)).toMatch(/\.glb$/)
   await expect(viewer).toHaveAttribute('ar-scale', 'fixed')
+  // ต้องเปิดโหมด AR จริง (เคยพลาดเป็น el.ar = "" ทำให้ AR ถูกปิดทุกเครื่อง)
+  expect(await viewer.evaluate((el) => el.ar)).toBe(true)
   // Android เปิด AR ด้วย Scene Viewer ก่อน (ไม่ใช้ WebXR ในหน้าต่าง dialog)
   await expect(viewer).toHaveAttribute('ar-modes', /^scene-viewer/)
   await expect(viewer).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
@@ -124,5 +126,36 @@ test.describe('iPhone', () => {
     expect(clicks[0]).toMatchObject({ rel: 'ar', hasImg: true })
     expect(clicks[0].href).toMatch(/\/usdz\/.+\.usdz#allowsContentScaling=0$/)
     await expect(dialog.getByTestId('ar-unavailable')).toHaveCount(0)
+  })
+})
+
+test.describe('Android Chrome', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  })
+
+  test('กดปุ่ม AR แล้วเปิด Scene Viewer ด้วยไฟล์ .glb ขนาดคงที่', async ({ page }) => {
+    test.skip(!hasBackend, 'ยังไม่ได้ตั้งค่า Supabase')
+    // จับลิงก์ intent ที่ model-viewer กด แทนการเปิดแอป Scene Viewer จริง
+    await page.addInitScript(() => {
+      window.__arClicks = []
+      HTMLAnchorElement.prototype.click = function () {
+        window.__arClicks.push(this.href)
+      }
+    })
+    await page.goto('/catalog')
+    await page.getByTestId('view-3d').first().click()
+    const dialog = page.getByTestId('model-dialog')
+    await expect(dialog.getByTestId('model-viewer')).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+    await expect.poll(() => dialog.getByTestId('model-viewer').evaluate((el) => el.canActivateAR)).toBe(true)
+    await dialog.getByTestId('ar-open').click()
+    await dialog.getByTestId('ar-start').click()
+    await expect(dialog.getByTestId('ar-unavailable')).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => window.__arClicks.length)).toBe(1)
+    const href = await page.evaluate(() => window.__arClicks[0])
+    expect(href).toMatch(/^intent:\/\/arvr\.google\.com\/scene-viewer\/1\.\d\?/)
+    expect(href).toMatch(/file=[^&]+\.glb/)
+    expect(href).toContain('resizable=false') // ar-scale="fixed": ย่อ/ขยายไม่ได้
   })
 })
