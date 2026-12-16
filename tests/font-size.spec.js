@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 // ข้อกำหนดจากอาจารย์: ตัวอักษรบนเว็บต้องไม่เล็กกว่า 16px
-const PAGES = ['/', '/catalog', '/search', '/planner', '/survey', '/expert', '/admin/login']
+const PAGES = ['/', '/catalog', '/cart', '/search', '/planner', '/survey', '/expert', '/admin/login']
 
 for (const path of PAGES) {
   test(`ตัวอักษรทุกจุดไม่เล็กกว่า 16px: ${path}`, async ({ page }) => {
