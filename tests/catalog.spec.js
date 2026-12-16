@@ -169,5 +169,31 @@ test.describe('Android Chrome', () => {
     expect(href).toMatch(/^intent:\/\/arvr\.google\.com\/scene-viewer\/1\.\d\?/)
     expect(href).toMatch(/file=[^&]+\.glb/)
     expect(href).toContain('resizable=false') // ar-scale="fixed": ย่อ/ขยายไม่ได้
+    // ในเทสแอป AR ไม่ได้เปิดจริง (หน้าเว็บยังแสดงอยู่) → ต้องบอกวิธีแก้ เช่น ติดตั้ง Google Play Services for AR
+    await expect(dialog.getByTestId('ar-app-missing')).toContainText('Google Play Services for AR', { timeout: 6000 })
+  })
+
+  test('แอป AR เปิดแล้วปิดทันที (จอดำแวบเดียวแล้วกลับมาที่เว็บ) ต้องบอกวิธีแก้', async ({ page }) => {
+    test.skip(!hasBackend, 'ยังไม่ได้ตั้งค่า Supabase')
+    await page.addInitScript(() => {
+      HTMLAnchorElement.prototype.click = function () {}
+      // จำลองสถานะการแสดงผลของหน้าเว็บ (ออกไปแอปอื่นแล้วกลับมา)
+      let state = 'visible'
+      Object.defineProperty(document, 'visibilityState', { get: () => state, configurable: true })
+      window.__setVisibility = (v) => {
+        state = v
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+    })
+    await page.goto('/catalog')
+    await page.getByTestId('view-3d').first().click()
+    const dialog = page.getByTestId('model-dialog')
+    await expect.poll(() => dialog.getByTestId('model-viewer').evaluate((el) => el.canActivateAR), { timeout: 20_000 }).toBe(true)
+    await dialog.getByTestId('ar-open').click()
+    await dialog.getByTestId('ar-start').click()
+    await page.evaluate(() => window.__setVisibility('hidden'))
+    await page.waitForTimeout(500)
+    await page.evaluate(() => window.__setVisibility('visible'))
+    await expect(dialog.getByTestId('ar-app-missing')).toContainText('เปิดแล้วปิดทันที')
   })
 })
