@@ -44,6 +44,7 @@ npx @gltf-transform/cli@4 inspect model.glb
 ใช้ภายใต้ Pexels License (ใช้ฟรี แก้ไขได้ ไม่บังคับให้ระบุที่มา) https://www.pexels.com/license/
 `ar-room.jpg` เรนเดอร์ด้วย three.js จากโมเดลตัวอย่างข้างบน (CC0)
 `planner.jpg` เป็นภาพหน้าจอของหน้าจัดห้อง 3D ในระบบนี้เอง ไม่มีภาพจากแหล่งอื่น
+`search-sofa.webp`, `search-chair.webp`, `search-table.webp` (ภาพประกอบค้นหาด้วยรูป) สำเนาจาก `assets/samples/` เป็นภาพเรนเดอร์ของทีมจากโมเดล Poly Haven (CC0) เก็บในเว็บเองเพื่อไม่ให้หายเมื่อไฟล์ใน Storage เปลี่ยนชื่อ
 
 ## โมเดลที่ทีมสร้างเอง (`assets/custom/`)
 
