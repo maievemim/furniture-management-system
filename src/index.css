@@ -769,3 +769,41 @@ fieldset.survey-section legend { padding: 0; float: left; width: 100%; }
 .vsearch-verdict strong { font-family: var(--font-display); font-size: 1.15rem; color: #e3c9a3; }
 .vsearch-best { grid-template-columns: minmax(0, 340px); }
 .vsearch-more { display: inline-block; margin-top: 1rem; }
+
+/* =========================================================
+   หน้าจัดการสินค้า (แอดมิน) แบบการ์ด
+   ========================================================= */
+.admin-title { align-items: flex-end; }
+.admin-title .eyebrow { margin-bottom: 0.2rem; }
+.admin-title h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 3.5vw, 2.4rem); }
+.admin-title p.muted { margin: 0.25rem 0 0; }
+.btn-lg { padding: 0.7rem 1.4rem; font-size: 1.05rem; }
+.stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admin-catalog { display: flex; flex-direction: column; gap: 1rem; }
+.admin-toolbar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+.admin-toolbar .search { flex: 1 1 260px; max-width: 420px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 3px; background: var(--bg); }
+.seg button { font: inherit; border: 0; background: none; padding: 0.35rem 1rem; border-radius: 999px; cursor: pointer; color: var(--muted); }
+.seg button.is-on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(60 40 20 / 0.12); }
+.admin-cats .chip { position: relative; }
+.admin-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.admin-card {
+  display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+  background: var(--surface); transition: box-shadow 0.2s, transform 0.2s;
+}
+.admin-card:hover { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+.admin-card-thumb { position: relative; aspect-ratio: 4 / 3; background: var(--thumb-bg); display: grid; place-items: center; }
+.admin-card-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.admin-card-cat {
+  position: absolute; left: 10px; top: 10px; padding: 0.1rem 0.7rem; border-radius: 999px;
+  background: rgb(43 37 32 / 0.82); color: var(--ink-text); font-size: 1rem;
+}
+.admin-card-body { padding: 0.85rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.2rem; flex: 1; }
+.admin-card-name { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.35; }
+.admin-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; margin-top: 0.4rem; }
+.admin-card-price { font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; color: var(--accent); }
+.admin-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: auto; padding-top: 0.75rem; }
+.btn-ghost-danger { background: transparent; color: var(--danger-text); border: 1px solid var(--danger-bg); }
+.btn-ghost-danger:hover { background: var(--danger-bg); }
+@media (max-width: 860px) { .stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .admin-grid { grid-template-columns: 1fr 1fr; gap: 0.6rem; } .admin-card-actions { grid-template-columns: 1fr; } }
