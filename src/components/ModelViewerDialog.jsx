@@ -3,6 +3,24 @@ import { publicModelUrl } from '../lib/supabase.js'
 import { formatDimensions } from '../lib/format.js'
 import { usdzPathFor } from '../lib/usdz.js'
 
+// iPhone / iPad (iPadOS แสดงตัวเป็น Mac แต่มีจอสัมผัส)
+const IS_IOS =
+  typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+
+// เปิด AR Quick Look ของ Apple ตรง ๆ: ลิงก์ rel="ar" ที่มีรูปอยู่ข้างใน ชี้ไปที่ไฟล์ .usdz
+// allowsContentScaling=0 = ห้ามย่อ/ขยาย (ขนาดจริงเสมอ เหมือน ar-scale="fixed")
+function openQuickLook(usdzUrl) {
+  const a = document.createElement('a')
+  a.rel = 'ar'
+  a.href = `${usdzUrl}#allowsContentScaling=0`
+  a.appendChild(document.createElement('img'))
+  a.style.display = 'none'
+  document.body.appendChild(a)
+  a.click()
+  setTimeout(() => a.remove(), 1000)
+}
+
 // หน้าต่างดูโมเดล 3D ของสินค้า 1 ชิ้น (หมุน/ซูมกล้องได้ แต่ขนาดโมเดลคงที่ตามของจริง)
 // โหลดไลบรารี model-viewer เฉพาะตอนเปิดครั้งแรก เพื่อไม่ให้หน้าแคตตาล็อกช้า
 // AR: Android ใช้ Scene Viewer (แอปของ Google, อ่าน texture ได้แค่ PNG/JPEG) ก่อน WebXR เพราะ WebXR ในหน้าต่าง
@@ -27,15 +45,21 @@ export default function ModelViewerDialog({ product, onClose }) {
   }, [status, iosSrc])
 
   // ปุ่ม AR ของเราเอง (แสดงตลอด): อุปกรณ์ที่รองรับ → เปิด AR · ไม่รองรับ → บอกวิธีเปิดบนมือถือ
+  // iPhone: ใช้ไฟล์ .usdz ที่เตรียมไว้เปิด Quick Look เอง ไม่พึ่งการตรวจอุปกรณ์ของ model-viewer (เคยตรวจพลาดบน Safari)
+  const usdzUrl = publicModelUrl(usdzPathFor(product.model_path))
   function openAR() {
     const el = viewerRef.current
-    if (el?.canActivateAR) {
+    if (IS_IOS && usdzUrl) {
+      setShowArHelp(false)
+      openQuickLook(usdzUrl)
+    } else if (el?.canActivateAR) {
       setShowArHelp(false)
       el.activateAR()
     } else {
       setShowArHelp(true)
     }
   }
+  const debugAR = new URLSearchParams(window.location.search).get('debug') === 'ar'
 
   async function copyLink() {
     try {
@@ -144,6 +168,16 @@ export default function ModelViewerDialog({ product, onClose }) {
             ดูในห้องจริง (AR)
           </button>
         </div>
+      )}
+      {debugAR && (
+        <pre className="ar-debug" data-testid="ar-debug">
+          {[
+            `userAgent: ${navigator.userAgent}`,
+            `iOS: ${IS_IOS} · relList ar: ${Boolean(document.createElement('a').relList?.supports?.('ar'))}`,
+            `canActivateAR: ${viewerRef.current?.canActivateAR} · ios-src: ${iosSrc ?? '-'}`,
+            `usdz: ${usdzUrl ?? '-'}`,
+          ].join('\n')}
+        </pre>
       )}
       {showArHelp && arAvailable === false && (
         <div className="ar-note" data-testid="ar-unavailable">

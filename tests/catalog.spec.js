@@ -94,3 +94,30 @@ test('ลิงก์ /catalog?view=<sku> เปิดหน้าต่าง�
   await expect(dialog).toBeHidden()
   await expect(page).not.toHaveURL(/view=/)
 })
+
+test.describe('iPhone', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  })
+
+  test('กดปุ่ม AR แล้วเปิด Quick Look ด้วยไฟล์ .usdz ขนาดคงที่ ไม่ขึ้นคำแนะนำให้เปิดบนมือถือ', async ({ page }) => {
+    test.skip(!hasBackend, 'ยังไม่ได้ตั้งค่า Supabase')
+    // จับลิงก์ rel="ar" ที่ถูกกด แทนการเปิด Quick Look จริง (เบราว์เซอร์ทดสอบไม่มี AR)
+    await page.addInitScript(() => {
+      window.__arClicks = []
+      HTMLAnchorElement.prototype.click = function () {
+        window.__arClicks.push({ rel: this.rel, href: this.href, hasImg: Boolean(this.querySelector('img')) })
+      }
+    })
+    await page.goto('/catalog')
+    await page.getByTestId('view-3d').first().click()
+    const dialog = page.getByTestId('model-dialog')
+    await dialog.getByTestId('ar-open').click()
+    const clicks = await page.evaluate(() => window.__arClicks)
+    expect(clicks).toHaveLength(1)
+    expect(clicks[0]).toMatchObject({ rel: 'ar', hasImg: true })
+    expect(clicks[0].href).toMatch(/\/usdz\/.+\.usdz#allowsContentScaling=0$/)
+    await expect(dialog.getByTestId('ar-unavailable')).toHaveCount(0)
+  })
+})
