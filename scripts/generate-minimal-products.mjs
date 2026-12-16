@@ -1,6 +1,6 @@
 // สร้างไฟล์ .glb ของสินค้าชุดมินิมอล (scripts/minimal-products.mjs) ลง assets/minimal/<sku>.glb
 // - โมเดลจาก Poly Haven: ดาวน์โหลด glTF 1k → บีบด้วย gltf-transform (texture JPEG) → หมุน/จัดกึ่งกลาง
-// - เตียง: ปั้นด้วย three.js (scripts/studio/realisticBeds.js) → บีบด้วย gltf-transform
+// - เตียง/ชิ้นที่ Poly Haven ไม่มี: ปั้นด้วย three.js (scripts/studio/realisticBeds.js, realisticFurniture.js) → บีบด้วย gltf-transform
 // แล้ววัดขนาดจริงของทุกโมเดลเก็บไว้ที่ assets/minimal/dims.json (upload ใช้ค่านี้ เพื่อให้ขนาดในฐานข้อมูลเท่าโมเดล)
 // ต่อด้วย: node scripts/render-studio-thumbs.mjs --dir assets/minimal
 // วิธีรัน:  node scripts/generate-minimal-products.mjs   (ต้องต่ออินเทอร์เน็ต)
@@ -70,7 +70,7 @@ try {
       await writeFile(raw, Buffer.from(b64, 'base64'))
       optimize(raw, out)
     } else {
-      const b64 = await call('bedGlb', p.source.bed)
+      const b64 = p.source.bed ? await call('bedGlb', p.source.bed) : await call('furnitureGlb', p.source.build)
       await writeFile(raw, Buffer.from(b64, 'base64'))
       optimize(raw, out, 512)
     }
