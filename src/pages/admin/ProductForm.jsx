@@ -2,11 +2,13 @@ import { lazy, Suspense, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { removeFromModels, uploadToModels, validateGlb, validateImage } from '../../lib/uploads.js'
 import { dimsReady, initialTemplateValue } from '../../lib/templateCatalog.js'
+import { CATEGORIES, categoryLabel, guessCategory } from '../../lib/categories.js'
 
 // ตัวสร้างโมเดลจากแม่แบบใช้ไลบรารี 3D หนัก โหลดเฉพาะเมื่อเลือกโหมดนี้
 const TemplateModelBuilder = lazy(() => import('../../components/TemplateModelBuilder.jsx'))
 
-const EMPTY = { sku: '', name: '', price: '', width_cm: '', depth_cm: '', height_cm: '' }
+// category = '' คือให้ระบบเลือกประเภทตามชื่อสินค้าตอนบันทึก
+const EMPTY = { sku: '', name: '', category: '', price: '', width_cm: '', depth_cm: '', height_cm: '' }
 
 // ฟอร์มเพิ่ม/แก้ไขสินค้า (product = null คือเพิ่มใหม่)
 export default function ProductForm({ product, onSaved, onCancel }) {
@@ -70,6 +72,7 @@ export default function ProductForm({ product, onSaved, onCancel }) {
       const row = {
         sku,
         name: form.name.trim(),
+        category: form.category || guessCategory(form.name.trim()),
         price: Number(form.price),
         width_cm: Number(form.width_cm),
         depth_cm: Number(form.depth_cm),
@@ -95,10 +98,14 @@ export default function ProductForm({ product, onSaved, onCancel }) {
         row.embedding = null // รูปเปลี่ยน: ต้องสร้างข้อมูล AI ค้นหาด้วยรูปใหม่
       }
 
-      const query = isNew
-        ? supabase.from('products').insert(row)
-        : supabase.from('products').update(row).eq('id', product.id)
-      const { error } = await query
+      const save = (r) =>
+        isNew ? supabase.from('products').insert(r) : supabase.from('products').update(r).eq('id', product.id)
+      let { error } = await save(row)
+      if (['42703', 'PGRST204'].includes(error?.code)) {
+        // ฐานข้อมูลยังไม่ได้รัน schema.sql รุ่นที่มีคอลัมน์ category → บันทึกโดยไม่มีประเภท (หน้าเว็บเดาจากชื่อแทน)
+        const { category, ...rest } = row
+        ;({ error } = await save(rest))
+      }
       if (error) {
         await removeFromModels(uploaded)
         if (error.code === '23505') throw new Error('รหัสสินค้านี้มีอยู่แล้ว')
@@ -131,6 +138,14 @@ export default function ProductForm({ product, onSaved, onCancel }) {
         </Field>
         <Field label="ชื่อสินค้า" error={errors.name} wide>
           <input value={form.name} onChange={set('name')} maxLength={120} data-testid="pf-name" />
+        </Field>
+        <Field label="ประเภท">
+          <select value={form.category} onChange={set('category')} data-testid="pf-category">
+            <option value="">ตามชื่อสินค้า ({categoryLabel(guessCategory(form.name))})</option>
+            {CATEGORIES.map((c) => (
+              <option key={c.key} value={c.key}>{c.label}</option>
+            ))}
+          </select>
         </Field>
         <Field label="ราคา (บาท)" error={errors.price}>
           <input type="number" inputMode="decimal" min="0" step="1" value={form.price} onChange={set('price')} data-testid="pf-price" />

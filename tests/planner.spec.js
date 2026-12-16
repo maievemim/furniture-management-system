@@ -12,8 +12,7 @@ test.describe('หน้าจัดห้อง 3D', () => {
 
   test('Smoke: แคตตาล็อก → สร้างห้อง → วาง 1 ชิ้น → ราคารวมถูก → บันทึก → เปิดลิงก์แชร์ได้ห้องเดิม', async ({ page }) => {
     await page.goto('/catalog')
-    const firstCard = page.getByTestId('product-card').first()
-    const price = bahtToNumber(await firstCard.getByTestId('product-price').textContent())
+    await expect(page.getByTestId('product-card').first()).toBeVisible()
 
     await page.getByRole('link', { name: 'จัดห้อง 3D' }).click()
     await page.getByTestId('room-name').fill('ห้องทดสอบ E2E')
@@ -23,8 +22,10 @@ test.describe('หน้าจัดห้อง 3D', () => {
     await page.getByTestId('room-apply').click()
     await expect(page.getByTestId('room-caption')).toContainText('3.5 × 4 ม.')
 
-    // วางสินค้าชิ้นแรกในแคตตาล็อก (เรียงตามชื่อเหมือนกัน)
-    await page.getByTestId('picker').getByRole('button', { name: 'วาง' }).first().click()
+    // วางสินค้าชิ้นแรกในรายการ ราคารวมต้องเท่าราคาของชิ้นนั้น (แคตตาล็อกแยกตามประเภท ลำดับจึงต่างจากรายการนี้)
+    const firstItem = page.getByTestId('picker').locator('.picker-item').first()
+    const price = bahtToNumber(await firstItem.locator('.picker-price').textContent())
+    await firstItem.getByRole('button', { name: 'วาง' }).click()
     await expect(page.getByTestId('bom-row')).toHaveCount(1)
     expect(bahtToNumber(await page.getByTestId('bom-total').textContent())).toBe(price)
 
