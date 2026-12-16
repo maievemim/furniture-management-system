@@ -5,12 +5,12 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 // สุ่มแบบกำหนด seed ให้ได้รูปเดิมทุกครั้ง
-function rng(seed) {
+export function rng(seed) {
   return () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
 }
 
 // noise เรียบ ๆ จากผลรวมคลื่น sin ใช้ทำรอยยับของผ้า
-function wrinkle(x, z, seed = 1) {
+export function wrinkle(x, z, seed = 1) {
   const r = rng(seed * 97 + 13)
   let v = 0
   for (let i = 0; i < 7; i++) {
@@ -24,7 +24,7 @@ function wrinkle(x, z, seed = 1) {
 
 // ลายทอผ้า/ลายไม้บน canvas → texture (GLTFExporter ส่งออกเป็นรูปในไฟล์ .glb)
 const texCache = {}
-function fabricTexture(hex, seed = 3, strength = 0.07) {
+export function fabricTexture(hex, seed = 3, strength = 0.07) {
   if (texCache[hex]) return texCache[hex]
   const c = document.createElement('canvas')
   c.width = c.height = 256
@@ -52,14 +52,16 @@ function fabricTexture(hex, seed = 3, strength = 0.07) {
   return t
 }
 
-function woodTexture(hex, seed = 7) {
+export function woodTexture(hex, seed = 7, vertical = false) {
+  const key = 'wood' + hex + (vertical ? 'v' : '')
+  if (texCache[key]) return texCache[key]
   const c = document.createElement('canvas')
   c.width = c.height = 512
   const g = c.getContext('2d')
   g.fillStyle = hex
   g.fillRect(0, 0, 512, 512)
   const r = rng(seed)
-  if (texCache['wood' + hex]) return texCache['wood' + hex]
+  if (vertical) { g.translate(512, 0); g.rotate(Math.PI / 2) }
   for (let i = 0; i < 160; i++) {
     const y = r() * 512
     g.strokeStyle = r() < 0.6 ? `rgba(60,35,15,${0.05 + r() * 0.1})` : `rgba(255,240,220,${0.04 + r() * 0.06})`
@@ -72,22 +74,23 @@ function woodTexture(hex, seed = 7) {
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.wrapS = t.wrapT = THREE.RepeatWrapping
-  texCache['wood' + hex] = t
+  texCache[key] = t
   return t
 }
 
-const fabric = (hex, seed, rough = 0.95) =>
+export const fabric = (hex, seed, rough = 0.95) =>
   new THREE.MeshStandardMaterial({ name: 'ผ้า', color: 0xffffff, map: fabricTexture(hex, seed), roughness: rough })
-const wood = (hex) => new THREE.MeshStandardMaterial({ name: 'ไม้', color: 0xffffff, map: woodTexture(hex), roughness: 0.55 })
+export const wood = (hex, vertical = false, rough = 0.55) =>
+  new THREE.MeshStandardMaterial({ name: 'ไม้', color: 0xffffff, map: woodTexture(hex, 7, vertical), roughness: rough })
 
-function mesh(geo, mat, x, y, z) {
+export function mesh(geo, mat, x, y, z) {
   const m = new THREE.Mesh(geo, mat)
   m.position.set(x, y, z)
   return m
 }
 
 // กล่องมุมมนที่ "พอง" ตรงกลางด้านบน (เบาะ/หมอน)
-function puffy(w, h, d, radius, puff, mat, seed = 1) {
+export function puffy(w, h, d, radius, puff, mat, seed = 1) {
   const geo = new RoundedBoxGeometry(w, h, d, 4, radius)
   const p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -101,7 +104,7 @@ function puffy(w, h, d, radius, puff, mat, seed = 1) {
 }
 
 // ผ้านวม: แผ่นหนาคลุมที่นอน มีรอยยับ และห้อยลงสองข้าง + ปลายเตียง
-function duvet(W, L, top, drop, mat, seed) {
+export function duvet(W, L, top, drop, mat, seed) {
   const seg = 48 // ละเอียดพอให้เห็นรอยยับ แต่ไฟล์ .usdz (AR บน iPhone) ไม่เกิน 5 MB
   const geo = new THREE.PlaneGeometry(W + drop * 2, L + drop, seg, seg)
   geo.rotateX(-Math.PI / 2)
@@ -162,8 +165,17 @@ export function buildRealisticBed(spec) {
     g.add(mesh(rib, headMat, -W / 2 + rw * (i + 0.5), legH + (H - legH) / 2, -L / 2 + headT / 2))
   }
 
+  addBedding(g, { W, L, baseTop, headT, duvet: spec.duvet, throwColor: spec.throwColor, pillows: spec.pillows, seed })
+
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  return g
+}
+
+// ที่นอน + ผ้านวม + ผ้าคลุม + หมอน วางบนฐานเตียงที่สูง baseTop · หัวเตียงหนา headT อยู่ด้าน -Z
+// ใช้ร่วมกับเตียงแบบอื่นใน realisticFurniture.js
+export function addBedding(g, { W, L, baseTop, headT, mattressT = 0.22, drop = 0.2, duvet: duvetColor, throwColor, pillows, seed = 1 }) {
+  const spec = { duvet: duvetColor, throwColor, pillows }
   // ที่นอน
-  const mattressT = 0.22
   const matTop = baseTop + mattressT
   const mattress = puffy(W - 0.04, mattressT, L - headT - 0.04, 0.06, 0.008, fabric('#f3f0ea', seed + 3, 0.98), seed)
   mattress.position.set(0, baseTop + mattressT / 2, headT / 2)
@@ -171,7 +183,7 @@ export function buildRealisticBed(spec) {
 
   // ผ้านวม คลุมตั้งแต่ใต้หมอนถึงปลายเตียง
   const dl = (L - headT) * 0.74
-  const dv = duvet(W - 0.04, dl, matTop + 0.03, 0.2, fabric(spec.duvet, seed + 4, 0.97), seed)
+  const dv = duvet(W - 0.04, dl, matTop + 0.03, drop, fabric(spec.duvet, seed + 4, 0.97), seed)
   dv.position.z = L / 2 - 0.02 - dl / 2
   g.add(dv)
   // ขอบผ้านวมพับตรงหัว (ม้วนนุ่ม ๆ)
@@ -181,7 +193,7 @@ export function buildRealisticBed(spec) {
 
   // ผ้าคลุมปลายเตียง
   if (spec.throwColor) {
-    const th = duvet(W + 0.05, 0.45, matTop + 0.075, 0.22, fabric(spec.throwColor, seed + 6, 0.98), seed + 3)
+    const th = duvet(W + 0.05, 0.45, matTop + 0.075, drop + 0.02, fabric(spec.throwColor, seed + 6, 0.98), seed + 3)
     th.position.z = L / 2 - 0.01 - 0.225
     g.add(th)
   }
@@ -204,6 +216,4 @@ export function buildRealisticBed(spec) {
     g.add(cushion)
   }
 
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
-  return g
 }
