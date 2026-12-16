@@ -314,3 +314,84 @@ $$;
 grant execute on function public.place_order(jsonb, jsonb) to anon, authenticated;
 grant execute on function public.get_order(uuid) to anon, authenticated;
 grant execute on function public.simulate_payment(uuid) to anon, authenticated;
+
+-- ---------- จัดการบัญชีผู้ดูแล (/admin/admins) ----------
+-- ผู้ใช้ที่ล็อกอินทุกคนคือแอดมิน (ไม่มีระบบสมาชิกลูกค้า) ฟังก์ชันเหล่านี้จึงเรียกได้เฉพาะผู้ที่ล็อกอินแล้ว
+-- เขียน auth.users ผ่าน security definer แทนการใช้ service_role key ในหน้าเว็บ
+-- เปลี่ยนรหัสผ่านของตัวเองไม่ต้องใช้ฟังก์ชัน: หน้าเว็บเรียก supabase.auth.updateUser()
+
+create or replace function public.admin_list_users()
+returns table (id uuid, email text, created_at timestamptz, last_sign_in_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then raise exception 'ต้องเข้าสู่ระบบก่อน'; end if;
+  return query
+    select u.id, u.email::text, u.created_at, u.last_sign_in_at
+    from auth.users u
+    where u.deleted_at is null
+    order by u.created_at;
+end;
+$$;
+
+create or replace function public.admin_create_user(new_email text, new_password text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  clean_email text := lower(trim(new_email));
+  new_id uuid := gen_random_uuid();
+begin
+  if auth.uid() is null then raise exception 'ต้องเข้าสู่ระบบก่อน'; end if;
+  if clean_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'รูปแบบอีเมลไม่ถูกต้อง'; end if;
+  if char_length(coalesce(new_password, '')) < 8 then raise exception 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'; end if;
+  if exists (select 1 from auth.users where lower(email) = clean_email) then
+    raise exception 'อีเมลนี้มีบัญชีอยู่แล้ว';
+  end if;
+
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change, email_change_token_new
+  ) values (
+    '00000000-0000-0000-0000-000000000000', new_id, 'authenticated', 'authenticated', clean_email,
+    extensions.crypt(new_password, extensions.gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now(),
+    '', '', '', ''
+  );
+  insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  values (
+    gen_random_uuid(), new_id, new_id::text,
+    jsonb_build_object('sub', new_id::text, 'email', clean_email, 'email_verified', true),
+    'email', now(), now(), now()
+  );
+  return new_id;
+end;
+$$;
+
+-- ลบบัญชีของตัวเองไม่ได้ (กันไม่ให้ระบบไม่มีแอดมินเหลือ)
+create or replace function public.admin_delete_user(target_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then raise exception 'ต้องเข้าสู่ระบบก่อน'; end if;
+  if target_id = auth.uid() then raise exception 'ลบบัญชีที่กำลังใช้งานอยู่ไม่ได้'; end if;
+  delete from auth.users where id = target_id;
+  if not found then raise exception 'ไม่พบบัญชีนี้'; end if;
+end;
+$$;
+
+revoke all on function public.admin_list_users() from public, anon;
+revoke all on function public.admin_create_user(text, text) from public, anon;
+revoke all on function public.admin_delete_user(uuid) from public, anon;
+grant execute on function public.admin_list_users() to authenticated;
+grant execute on function public.admin_create_user(text, text) to authenticated;
+grant execute on function public.admin_delete_user(uuid) to authenticated;
