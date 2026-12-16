@@ -1,48 +1,38 @@
-// สินค้าตัวอย่างชุด "มินิมอล" สร้างโมเดลจากแม่แบบใน src/lib/modelTemplates.js (ทีมสร้างเอง ไม่มีไลเซนส์ภายนอก)
-// ชื่อ ราคา และขนาดเป็นข้อมูลตัวอย่าง ไม่ใช่สินค้าจริงของร้าน (ขนาดอิงขนาดมาตรฐานของเฟอร์นิเจอร์แต่ละประเภท)
-// ใช้กับ scripts/generate-minimal-products.mjs และ scripts/upload-minimal-products.mjs
-// template / options / colors ตรงกับ src/lib/templateCatalog.js · ขนาดเป็น ซม.
+// สินค้าตัวอย่างชุดมินิมอล/โมเดิร์น ใช้กับ scripts/generate-minimal-products.mjs และ scripts/upload-minimal-products.mjs
+// ชื่อและราคาเป็นข้อมูลตัวอย่าง ไม่ใช่สินค้าจริงของร้าน · ขนาดวัดจากโมเดลจริงตอนสร้าง (assets/minimal/dims.json)
+// source:
+//   { polyhaven: '<id>', rotateY } โมเดลจาก Poly Haven (CC0) rotateY = องศาที่หมุนให้ด้านหน้าหัน +Z
+//   { bed: {...} } เตียงที่ทีมปั้นเองใน scripts/studio/realisticBeds.js (Poly Haven ไม่มีเตียงมินิมอล) หน่วยเมตร
 
 export const MINIMAL_PRODUCTS = [
   // ---------- โต๊ะ ----------
-  { sku: 'TB-101', name: 'โต๊ะทำงานมินิมอล ไม้โอ๊ค ขาเหล็กดำ', price: 3490, width_cm: 120, depth_cm: 60, height_cm: 75,
-    template: 'table', options: { apron: 'no' }, colors: { body: 'oak', accent: 'black' } },
-  { sku: 'TB-102', name: 'โต๊ะอาหารมินิมอล 6 ที่นั่ง ไม้วอลนัท', price: 8900, width_cm: 180, depth_cm: 90, height_cm: 75,
-    template: 'table', options: { apron: 'yes' }, colors: { body: 'walnut', accent: 'walnut' } },
-  { sku: 'TB-103', name: 'โต๊ะกลางมินิมอล สีขาว ขาไม้โอ๊ค', price: 2290, width_cm: 100, depth_cm: 50, height_cm: 40,
-    template: 'table', options: { apron: 'no' }, colors: { body: 'white', accent: 'oak' } },
-  { sku: 'TB-104', name: 'โต๊ะกลมมินิมอล ขาเดี่ยว สีขาว', price: 3290, width_cm: 80, depth_cm: 80, height_cm: 74,
-    template: 'round', options: { base: 'pedestal' }, colors: { body: 'white', accent: 'oak' } },
-  { sku: 'TB-105', name: 'โต๊ะข้างโซฟาทรงกลม ไม้วอลนัท', price: 1190, width_cm: 45, depth_cm: 45, height_cm: 55,
-    template: 'round', options: { base: 'legs' }, colors: { body: 'walnut', accent: 'walnut' } },
+  { sku: 'TB-101', name: 'โต๊ะข้างไม้โอ๊ค 2 ชั้น', price: 1290, source: { polyhaven: 'side_table_01' } },
+  { sku: 'TB-102', name: 'โต๊ะกลางกลม ท็อปหินอ่อน ขาเหล็กโค้ง', price: 6900, source: { polyhaven: 'coffee_table_round_01' } },
+  { sku: 'TB-103', name: 'โต๊ะกลางโมเดิร์น สีดำ ลายไม้ฉลุ', price: 7500, source: { polyhaven: 'modern_coffee_table_02' } },
+  { sku: 'TB-104', name: 'โต๊ะไม้จริงมินิมอล ขาเรียว', price: 4290, source: { polyhaven: 'wooden_table_02' } },
+  { sku: 'TB-105', name: 'โต๊ะคอนโซลไม้ ขาเรียว', price: 2990, source: { polyhaven: 'small_wooden_table_01' } },
 
   // ---------- เตียง ----------
-  { sku: 'BD-101', name: 'เตียงมินิมอล 5 ฟุต ไม้โอ๊ค', price: 12900, width_cm: 160, depth_cm: 210, height_cm: 100,
-    template: 'bed', colors: { body: 'oak', accent: 'beige' } },
-  { sku: 'BD-102', name: 'เตียงมินิมอล 6 ฟุต ไม้วอลนัท', price: 16900, width_cm: 190, depth_cm: 210, height_cm: 100,
-    template: 'bed', colors: { body: 'walnut', accent: 'stone' } },
-  { sku: 'BD-103', name: 'เตียงเดี่ยวมินิมอล 3.5 ฟุต สีขาว', price: 7490, width_cm: 115, depth_cm: 205, height_cm: 90,
-    template: 'bed', colors: { body: 'white', accent: 'green' } },
+  { sku: 'BD-101', name: 'เตียงบุผ้า 5 ฟุต สีครีม หัวเตียงร่อง', price: 14900,
+    source: { bed: { W: 1.6, L: 2.1, H: 1.05, frame: '#d9ccb7', headboard: '#d9ccb7', duvet: '#e8e2d8', throwColor: '#a89273', legColor: '#c9a37b', seed: 2 } } },
+  { sku: 'BD-102', name: 'เตียงบุผ้า 6 ฟุต สีเทา หัวเตียงร่อง', price: 17900,
+    source: { bed: { W: 1.9, L: 2.1, H: 1.1, frame: '#8e8a85', headboard: '#8e8a85', duvet: '#dcd9d3', throwColor: '#3d4d68', legColor: '#3a2a20', seed: 5 } } },
+  { sku: 'BD-103', name: 'เตียงไม้โอ๊ค 3.5 ฟุต หัวเตียงบุผ้า', price: 8990,
+    source: { bed: { W: 1.15, L: 2.05, H: 0.95, frame: '#c9a37b', frameWood: true, headboard: '#e9e3d8', duvet: '#ebe6dd', throwColor: '#6f7b5c', legColor: '#c9a37b', seed: 8 } } },
 
   // ---------- ตู้ / ชั้นวาง ----------
-  { sku: 'CB-101', name: 'ตู้เสื้อผ้ามินิมอล 2 บาน สีขาว', price: 8490, width_cm: 100, depth_cm: 60, height_cm: 200,
-    template: 'cabinet', options: { front: 'doors', count: 2 }, colors: { body: 'white', accent: 'black' } },
-  { sku: 'CB-102', name: 'ตู้ลิ้นชักมินิมอล 4 ชั้น ไม้โอ๊ค', price: 4590, width_cm: 80, depth_cm: 45, height_cm: 100,
-    template: 'cabinet', options: { front: 'drawers', count: 4 }, colors: { body: 'oak', accent: 'black' } },
-  { sku: 'CB-103', name: 'ตู้วางทีวีมินิมอล 3 บาน ไม้วอลนัท', price: 5990, width_cm: 160, depth_cm: 40, height_cm: 50,
-    template: 'cabinet', options: { front: 'doors', count: 3 }, colors: { body: 'walnut', accent: 'black' } },
-  { sku: 'CB-104', name: 'ตู้ข้างเตียงมินิมอล 2 ลิ้นชัก สีขาว', price: 1590, width_cm: 45, depth_cm: 40, height_cm: 50,
-    template: 'cabinet', options: { front: 'drawers', count: 2 }, colors: { body: 'white', accent: 'oak' } },
-  { sku: 'SH-101', name: 'ชั้นวางหนังสือมินิมอล 5 ชั้น ไม้โอ๊ค', price: 2990, width_cm: 80, depth_cm: 30, height_cm: 180,
-    template: 'shelf', options: { count: 5, back: 'yes' }, colors: { body: 'oak', accent: 'oak' } },
+  { sku: 'CB-101', name: 'ตู้วางทีวีไม้วอลนัท บานระแนง', price: 12900, source: { polyhaven: 'modern_wooden_cabinet' } },
+  { sku: 'CB-102', name: 'ชั้นวางช่องเหลี่ยม พร้อมกล่องเก็บของ 3 ใบ', price: 3490, source: { polyhaven: 'wooden_display_shelves_01', rotateY: -90 } },
+  { sku: 'SH-101', name: 'ชั้นวาง 5 ชั้น โครงเหล็กดำ ทรงสูง', price: 2590, source: { polyhaven: 'steel_frame_shelves_02' } },
+  { sku: 'SH-102', name: 'ชั้นวางโครงเหล็ก พร้อมลิ้นชัก', price: 8900, source: { polyhaven: 'steel_frame_shelves_03' } },
 
   // ---------- เก้าอี้ ----------
-  { sku: 'CH-101', name: 'เก้าอี้ทานอาหารมินิมอล ผ้าเบจ ขาไม้โอ๊ค', price: 1490, width_cm: 45, depth_cm: 52, height_cm: 85,
-    template: 'chair', colors: { body: 'beige', accent: 'oak' } },
-  { sku: 'CH-102', name: 'เก้าอี้มินิมอล ผ้าเทา ขาไม้วอลนัท', price: 1690, width_cm: 46, depth_cm: 53, height_cm: 88,
-    template: 'chair', colors: { body: 'stone', accent: 'walnut' } },
-  { sku: 'CH-103', name: 'เก้าอี้มินิมอล ผ้าเขียว ขาไม้โอ๊ค', price: 1690, width_cm: 45, depth_cm: 50, height_cm: 82,
-    template: 'chair', colors: { body: 'green', accent: 'oak' } },
-  { sku: 'CH-104', name: 'สตูลกลมมินิมอล ไม้โอ๊ค', price: 690, width_cm: 35, depth_cm: 35, height_cm: 45,
-    template: 'round', options: { base: 'legs' }, colors: { body: 'oak', accent: 'oak' } },
+  { sku: 'CH-101', name: 'อาร์มแชร์หนังดำ โครงไม้โอ๊ค', price: 6900, source: { polyhaven: 'modern_arm_chair_01' } },
+  { sku: 'CH-102', name: 'เก้าอี้เลานจ์มิดเซนจูรี่ หนังน้ำตาล', price: 12900, source: { polyhaven: 'mid_century_lounge_chair' } },
+  { sku: 'CH-103', name: 'เก้าอี้ไม้ทาสีขาว', price: 1490, source: { polyhaven: 'painted_wooden_chair_01' } },
+  { sku: 'CH-104', name: 'สตูลไม้ ขาเหล็ก', price: 990, source: { polyhaven: 'metal_stool_02' } },
+  { sku: 'CH-105', name: 'สตูลออตโตมันหนัง', price: 3290, source: { polyhaven: 'Ottoman_01' } },
 ]
+
+// SKU จากชุดมินิมอลรุ่นแรก (โมเดลแม่แบบ) ที่ไม่ใช้แล้ว ให้ upload-minimal-products.mjs ลบออก
+export const REMOVED_SKUS = ['CB-103', 'CB-104']

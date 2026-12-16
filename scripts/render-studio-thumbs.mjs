@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dirArg = process.argv.indexOf('--dir')
-const dir = path.join(root, dirArg > 0 ? process.argv[dirArg + 1] : 'assets/samples')
+const dir = path.resolve(root, dirArg > 0 ? process.argv[dirArg + 1] : 'assets/samples')
 // มุมกล้องของแต่ละชิ้น [x, y, z] (ทิศจากสินค้าไปหากล้อง) ชิ้นที่ไม่ได้ระบุใช้ DEFAULT_VIEW
 const DEFAULT_VIEW = [0.8, 0.45, 1]
 const views = { 'sh-101': [0.4, 0.3, 1], 'sf-001': [0.7, 0.35, 1], 'tb-001': [0.8, 0.55, 1], 'bd-001': [0.9, 0.5, 1], 'sh-001': [0.6, 0.3, 1], 'ch-001': [0.8, 0.35, 1] }
