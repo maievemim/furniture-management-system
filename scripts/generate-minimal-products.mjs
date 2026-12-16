@@ -1,5 +1,5 @@
 // สร้างไฟล์ .glb ของสินค้าชุดมินิมอล (scripts/minimal-products.mjs) ลง assets/minimal/<sku>.glb
-// - โมเดลจาก Poly Haven: ดาวน์โหลด glTF 1k → บีบด้วย gltf-transform (texture WebP) → หมุน/จัดกึ่งกลาง
+// - โมเดลจาก Poly Haven: ดาวน์โหลด glTF 1k → บีบด้วย gltf-transform (texture JPEG) → หมุน/จัดกึ่งกลาง
 // - เตียง: ปั้นด้วย three.js (scripts/studio/realisticBeds.js) → บีบด้วย gltf-transform
 // แล้ววัดขนาดจริงของทุกโมเดลเก็บไว้ที่ assets/minimal/dims.json (upload ใช้ค่านี้ เพื่อให้ขนาดในฐานข้อมูลเท่าโมเดล)
 // ต่อด้วย: node scripts/render-studio-thumbs.mjs --dir assets/minimal
@@ -19,10 +19,14 @@ const outDir = path.join(root, 'assets/minimal')
 await mkdir(outDir, { recursive: true })
 const work = await mkdtemp(path.join(os.tmpdir(), 'minimal-'))
 
-// gltf-transform: ไม่ใช้ meshopt เพราะ model-viewer อ่านไม่ได้ (ดู docs/model-credits.md)
+// gltf-transform ให้ไฟล์เปิดใน AR บนมือถือได้ (ดู docs/model-credits.md):
+// - ไม่ใช้ meshopt (model-viewer อ่านไม่ได้) และไม่ใช้ GPU instancing (AR บางแอปวาดชิ้นที่ซ้ำแค่ชิ้นเดียว)
+// - texture เป็น JPEG เท่านั้น เพราะ Scene Viewer บน Android อ่าน WebP ไม่ได้ (กล้องเปิดแต่ไม่มีโมเดล)
+const gltf = (...args) => execFileSync('npx', ['-y', '@gltf-transform/cli@4', ...args], { stdio: 'ignore', shell: true })
 function optimize(input, output, textureSize = 1024) {
-  execFileSync('npx', ['-y', '@gltf-transform/cli@4', 'optimize', input, output,
-    '--compress', 'false', '--texture-compress', 'webp', '--texture-size', String(textureSize)], { stdio: 'ignore', shell: true })
+  gltf('optimize', input, output, '--compress', 'false', '--instance', 'false',
+    '--texture-compress', 'false', '--texture-size', String(textureSize))
+  gltf('jpeg', output, output, '--formats', '"*"', '--quality', '85')
 }
 
 async function downloadPolyHaven(id, dir) {

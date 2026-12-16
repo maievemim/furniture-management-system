@@ -15,14 +15,25 @@
 | SH-001 | glb/sh-001.glb | Drawer Cabinet | Poly Haven | https://polyhaven.com/a/drawer_cabinet | CC0 | 595 KB |
 | CH-001 | glb/ch-001.glb | Dining Chair 02 | Poly Haven | https://polyhaven.com/a/dining_chair_02 | CC0 | 564 KB |
 
-ขั้นตอนที่ใช้: ดาวน์โหลด glTF ความละเอียด 1k → แปลงเป็น .glb และบีบ texture เป็น WebP 1024px (ไม่ใช้ meshopt เพราะ model-viewer อ่านไม่ได้)
+ขั้นตอนที่ใช้: ดาวน์โหลด glTF ความละเอียด 1k → แปลงเป็น .glb texture เป็น JPEG 1024px (ไม่ใช้ meshopt เพราะ model-viewer อ่านไม่ได้)
+เดิมบีบ texture เป็น WebP แต่ Scene Viewer (AR บน Android) อ่าน WebP ไม่ได้ ทำให้กล้องเปิดแต่ไม่มีโมเดล จึงแปลงเป็น JPEG ทั้งหมดแล้ว (16 ธ.ค. 2569)
 รูปสินค้า (`thumbs/<sku>-studio.webp`, 800×600) ทีมเรนเดอร์เองจากโมเดลข้างบนด้วย three.js แบบภาพถ่ายสตูดิโอ (แสงสตูดิโอ เงาบนพื้น ฉากหลังเบจ)
 ด้วย `node scripts/render-studio-thumbs.mjs` จึงเป็นภาพเรนเดอร์ ไม่ใช่ภาพถ่ายสินค้าจริง (เดิมใช้ภาพ render ของ Poly Haven)
 
 ## คำสั่งบีบไฟล์
 
 ```bash
-npx @gltf-transform/cli optimize input.gltf output.glb --compress false --texture-compress webp --texture-size 1024
+npx @gltf-transform/cli@4 optimize input.gltf output.glb --compress false --instance false --texture-compress false --texture-size 1024
+npx @gltf-transform/cli@4 jpeg output.glb output.glb --formats "*" --quality 85
+```
+
+กฎของไฟล์ที่ใช้กับ AR ได้ (หน้าอัปโหลดในแอดมินตรวจให้แล้ว):
+- texture เป็น JPEG หรือ PNG เท่านั้น ห้าม WebP / AVIF / KTX2
+- ห้ามบีบแบบ meshopt และไม่ใช้ GPU instancing (`--instance false`)
+
+```bash
+# ตรวจไฟล์ที่มีอยู่: ถ้า extensionsRequired มี EXT_texture_webp ให้แปลงด้วยคำสั่ง jpeg ด้านบน
+npx @gltf-transform/cli@4 inspect model.glb
 ```
 
 แหล่งโมเดลฟรีอื่นๆ: Kenney Furniture Kit (CC0), Sketchfab (กรอง Downloadable + CC-BY/CC0)
@@ -79,6 +90,6 @@ BD-101, BD-102, BD-103 ปั้นด้วย three.js ใน `scripts/studio/
 
 ### ขั้นตอนสร้าง
 
-1. `node scripts/generate-minimal-products.mjs` ดาวน์โหลด/ปั้นโมเดล → บีบด้วย gltf-transform (WebP, ไม่ใช้ meshopt) → วัดขนาด (ต้องต่ออินเทอร์เน็ต)
+1. `node scripts/generate-minimal-products.mjs` ดาวน์โหลด/ปั้นโมเดล → บีบด้วย gltf-transform (texture JPEG, ไม่ใช้ meshopt/instancing) → วัดขนาด (ต้องต่ออินเทอร์เน็ต)
 2. `node scripts/render-studio-thumbs.mjs --dir assets/minimal` สร้างรูปสินค้า
 3. `node --env-file=.env.local scripts/upload-minimal-products.mjs` อัปโหลด (ชื่อไฟล์มี hash กันแคช) และเพิ่ม/อัปเดตตาราง `products`

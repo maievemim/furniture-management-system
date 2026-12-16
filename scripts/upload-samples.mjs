@@ -4,6 +4,7 @@
 // ต้องมีใน .env.local: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, ADMIN_EMAIL, ADMIN_PASSWORD
 // (ADMIN_* ไม่มี VITE_ นำหน้า จึงไม่ถูกฝังลงในหน้าเว็บ)
 // ข้อมูลสินค้าต้องตรงกับ supabase/seed.sql
+import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
@@ -42,17 +43,25 @@ for (const p of products) {
   const size = statSync(glb).size
   if (size > MAX_GLB_BYTES) throw new Error(`${glb} ใหญ่เกิน 5 MB`)
 
-  await upload(glb, `glb/${key}.glb`, 'model/gltf-binary')
+  // ชื่อไฟล์โมเดลมี hash ของเนื้อไฟล์ ไฟล์เปลี่ยน → ชื่อเปลี่ยน จึงไม่ติดแคช (สำคัญกับ AR ที่ดึงไฟล์ไปเปิดในแอปอื่น)
+  const modelPath = `glb/${key}-${createHash('sha1').update(readFileSync(glb)).digest('hex').slice(0, 8)}.glb`
+  const { data: old } = await supabase.from('products').select('model_path').eq('sku', p.sku).maybeSingle()
+  await upload(glb, modelPath, 'model/gltf-binary')
   // รูปสินค้าแบบภาพถ่ายสตูดิโอ (สร้างด้วย scripts/render-studio-thumbs.mjs) ใช้ชื่อใหม่เพื่อไม่ให้ติดแคชรูปเก่า
   const thumb = `thumbs/${key}-studio.webp`
   await upload(`assets/samples/${key}.webp`, thumb, 'image/webp')
 
-  const { error } = await supabase
-    .from('products')
-    .upsert({ ...p, model_path: `glb/${key}.glb`, thumbnail_url: thumb, embedding: null }, { onConflict: 'sku' })
+  const row = { ...p, model_path: modelPath, thumbnail_url: thumb, embedding: null }
+  let { error } = await supabase.from('products').upsert(row, { onConflict: 'sku' })
+  if (error?.code === 'PGRST204') {
+    // ฐานข้อมูลยังไม่ได้รัน schema.sql รุ่นที่มีคอลัมน์ category
+    const { category, ...rest } = row
+    ;({ error } = await supabase.from('products').upsert(rest, { onConflict: 'sku' }))
+  }
   if (error) throw new Error(`บันทึก ${p.sku} ไม่สำเร็จ: ${error.message}`)
-  // รูปเดิม (ภาพ render ของ Poly Haven) ไม่ใช้แล้ว
-  await supabase.storage.from('models').remove([`thumbs/${key}.webp`])
+  // รูปเดิม (ภาพ render ของ Poly Haven) และโมเดลรุ่นก่อนไม่ใช้แล้ว
+  const stale = [`thumbs/${key}.webp`, old?.model_path !== modelPath ? old?.model_path : null].filter(Boolean)
+  await supabase.storage.from('models').remove(stale)
   console.log(`✓ ${p.sku} ${p.name} (${(size / 1024).toFixed(0)} KB)`)
 }
 

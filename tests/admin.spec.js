@@ -42,6 +42,20 @@ test('รหัสผ่านผิดขึ้นข้อความภา�
   await expect(page.getByTestId('login-error')).toHaveText('อีเมลหรือรหัสผ่านไม่ถูกต้อง')
 })
 
+// ไฟล์ .glb เล็กที่สุดที่มีแค่ส่วน JSON (ใช้ทดสอบการตรวจไฟล์)
+function glbWithJson(json) {
+  let text = JSON.stringify(json)
+  while (text.length % 4) text += ' '
+  const out = Buffer.alloc(20 + text.length)
+  out.write('glTF', 0)
+  out.writeUInt32LE(2, 4)
+  out.writeUInt32LE(out.length, 8)
+  out.writeUInt32LE(text.length, 12)
+  out.write('JSON', 16)
+  out.write(text, 20)
+  return out
+}
+
 test.describe('หลังล็อกอิน', () => {
   test.skip(!creds, 'ไม่มี ADMIN_EMAIL/ADMIN_PASSWORD')
 
@@ -61,6 +75,10 @@ test.describe('หลังล็อกอิน', () => {
 
     await glbInput.setInputFiles({ name: 'fake.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('hello world') })
     await expect(page.getByTestId('product-form')).toContainText('ไฟล์นี้ไม่ใช่ไฟล์ .glb ที่ถูกต้อง')
+
+    // .glb ที่ต้องใช้ texture แบบ WebP: AR บนมือถือเปิดไม่ได้ (กล้องเปิดแต่ไม่มีโมเดล) ต้องไม่ให้อัปโหลด
+    await glbInput.setInputFiles({ name: 'webp.glb', mimeType: 'model/gltf-binary', buffer: glbWithJson({ asset: { version: '2.0' }, extensionsUsed: ['EXT_texture_webp'], extensionsRequired: ['EXT_texture_webp'] }) })
+    await expect(page.getByTestId('product-form')).toContainText('texture แบบ WebP ซึ่งดู AR บนมือถือไม่ได้')
 
     // ฟอร์มว่าง: ต้องเตือนทุกช่อง และไม่บันทึก
     await page.getByTestId('pf-save').click()

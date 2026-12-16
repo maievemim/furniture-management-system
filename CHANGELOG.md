@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## ยังไม่ได้ติด tag (แก้ AR)
+
+### แก้
+- AR บนมือถือกล้องเปิดแต่ไม่มีโมเดล: ไฟล์ .glb 22 ไฟล์ใช้ texture แบบ WebP (`EXT_texture_webp`) ซึ่ง Scene Viewer บน Android อ่านไม่ได้ แปลงเป็น JPEG ทั้งหมดแล้ว และเตียงเลิกใช้ GPU instancing
+- Android เปิด AR ด้วย Scene Viewer ก่อน WebXR (`ar-modes="scene-viewer webxr quick-look"`)
+- หน้าอัปโหลดแอดมินไม่รับ .glb ที่ใช้ texture WebP/AVIF/KTX2 หรือ meshopt พร้อมบอกวิธีแก้
+- สคริปต์อัปโหลดสินค้าตัวอย่างใช้ชื่อไฟล์โมเดลที่มี hash กันแคชไฟล์เก่า
+
+### ปัญหาที่ยังค้าง
+- ต้องทดสอบ AR บนมือถือจริงอีกรอบ (Android Chrome + iPhone Safari)
+
 ## ยังไม่ได้ติด tag (แคตตาล็อกแยกประเภท)
 
 ### เพิ่ม

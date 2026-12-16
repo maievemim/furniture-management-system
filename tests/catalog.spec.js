@@ -65,6 +65,8 @@ test('กดดูแบบ 3D แล้วโหลดโมเดล .glb ไ�
   // React ตั้ง src เป็น property ของ custom element ไม่ใช่ attribute
   expect(await viewer.evaluate((el) => el.src)).toMatch(/\.glb$/)
   await expect(viewer).toHaveAttribute('ar-scale', 'fixed')
+  // Android เปิด AR ด้วย Scene Viewer ก่อน (ไม่ใช้ WebXR ในหน้าต่าง dialog)
+  await expect(viewer).toHaveAttribute('ar-modes', /^scene-viewer/)
   await expect(viewer).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
   await dialog.getByRole('button', { name: 'ปิด' }).click()
   await expect(dialog).toBeHidden()
