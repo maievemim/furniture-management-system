@@ -4,8 +4,9 @@
 
 const IN_APP = [
   ['line', /\bLine\//i],
+  // Messenger ต้องมาก่อน Facebook (userAgent ของ Messenger มี FBAN/FB_IAB เหมือนกัน)
+  ['messenger', /Messenger|MESSENGER|Orca-Android/i],
   ['facebook', /FBAN|FBAV|FB_IAB|FBIOS/i],
-  ['messenger', /Messenger|MessengerForiOS/i],
   ['instagram', /Instagram/i],
   ['tiktok', /BytedanceWebview|musical_ly|TikTok/i],
 ]

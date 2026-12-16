@@ -6,6 +6,7 @@ const UA = {
   chromeAndroid: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
   lineIOS: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/14.20.0',
   fbIOS: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/480.0.0.0]',
+  messengerAndroid: 'Mozilla/5.0 (Linux; Android 14; 23078PND5G Build/UKQ1; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 [FB_IAB/Orca-Android;FBAV/480.0.0.0;]',
   fbAndroid: 'Mozilla/5.0 (Linux; Android 14; SM-S918B Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/480.0.0.0;]',
 }
 const HREF = 'https://example.vercel.app/catalog?view=CH-101'
@@ -18,6 +19,7 @@ test('แยกเบราว์เซอร์ในแอปออกจา�
   expect(detectInAppBrowser(UA.lineIOS)).toBe('line')
   expect(detectInAppBrowser(UA.fbIOS)).toBe('facebook')
   expect(detectInAppBrowser(UA.fbAndroid)).toBe('facebook')
+  expect(detectInAppBrowser(UA.messengerAndroid)).toBe('messenger')
   expect(externalBrowserPlan(UA.safari, HREF)).toBeNull()
 })
 
