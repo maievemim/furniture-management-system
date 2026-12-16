@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import SiteHeader from '../components/SiteHeader.jsx'
-import { publicModelUrl } from '../lib/supabase.js'
 
 // ภาพแบนเนอร์จาก Pexels (Pexels License) ดูที่มาใน docs/model-credits.md
 const HERO_IMAGE = '/home/hero-room.jpg'
@@ -128,7 +127,8 @@ export default function Home() {
 
 // ภาพประกอบฟีเจอร์ค้นหาด้วยรูป: รูปที่ลูกค้าอัปโหลด → สินค้าที่คล้าย
 function SearchVisual() {
-  const thumbs = ['thumbs/sf-001.webp', 'thumbs/ch-001.webp', 'thumbs/tb-001.webp']
+  // รูปเก็บในเว็บเอง (public/home/) ไม่อ้างไฟล์ใน Storage ซึ่งเปลี่ยนชื่อได้เมื่อแอดมินแก้สินค้า
+  const thumbs = ['/home/search-sofa.webp', '/home/search-chair.webp', '/home/search-table.webp']
   return (
     <div className="viz viz-search">
       <div className="viz-photo" style={{ backgroundImage: `url(${HERO_IMAGE})` }}>
@@ -139,7 +139,7 @@ function SearchVisual() {
         <span className="viz-ai">AI กำลังเทียบ...</span>
         {thumbs.map((t, i) => (
           <div key={t} className="viz-result" style={{ '--d': `${i * 0.12}s` }}>
-            <img src={publicModelUrl(t) ?? ''} alt="" loading="lazy" />
+            <img src={t} alt="" loading="lazy" />
             <span className="viz-bar"><span style={{ width: `${88 - i * 14}%` }} /></span>
           </div>
         ))}
