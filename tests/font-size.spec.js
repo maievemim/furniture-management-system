@@ -18,7 +18,8 @@ for (const path of PAGES) {
     // วัดซ้ำจนหน้านิ่ง (เครื่องช้าอาจวัดตอน CSS ยังโหลดไม่เสร็จ) ตัวอักษรที่เล็กจริงจะยังเจออยู่และ test ล้ม
     let last = []
     await expect
-      .poll(async () => (last = await findSmall()).length, { timeout: 5000, message: () => last.join('\n') })
+      .poll(async () => (last = await findSmall()).length, { timeout: 5000 })
       .toBe(0)
+      .catch(() => expect(last).toEqual([])) // ล้มพร้อมรายการตัวอักษรที่เล็กกว่า 16px
   })
 }
