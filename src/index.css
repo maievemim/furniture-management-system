@@ -759,3 +759,13 @@ fieldset.survey-section legend { padding: 0; float: left; width: 100%; }
 .bom-buy .btn { background: var(--ink-text); color: var(--ink); }
 .bom-buy .btn-outline { background: transparent; color: var(--ink-text); border-color: rgb(251 248 243 / 0.6); }
 @media (max-width: 480px) { .bom-buy-actions, .bom-buy-actions .btn { width: 100%; } }
+
+/* ผลค้นหาด้วยรูป: ประเภทที่ AI ตรวจพบ + สินค้าที่คล้ายที่สุดชิ้นเดียว */
+.vsearch-verdict {
+  display: inline-flex; align-items: baseline; gap: 0.6rem; margin-bottom: 0.75rem;
+  padding: 0.45rem 1rem; border-radius: 999px; background: var(--ink); color: var(--ink-text);
+}
+.vsearch-verdict-label { opacity: 0.75; }
+.vsearch-verdict strong { font-family: var(--font-display); font-size: 1.15rem; color: #e3c9a3; }
+.vsearch-best { grid-template-columns: minmax(0, 340px); }
+.vsearch-more { display: inline-block; margin-top: 1rem; }
