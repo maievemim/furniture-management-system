@@ -3,6 +3,7 @@ import { supabase, publicModelUrl } from '../../lib/supabase.js'
 import { fetchProducts } from '../../lib/products.js'
 import { categoryLabel, categoryOf } from '../../lib/categories.js'
 import { removeFromModels } from '../../lib/uploads.js'
+import { usdzPathFor } from '../../lib/usdz.js'
 import { formatBaht, formatDimensions } from '../../lib/format.js'
 import ProductForm from './ProductForm.jsx'
 import AiIndexPanel from './AiIndexPanel.jsx'
@@ -42,7 +43,7 @@ export default function Products() {
         console.error(error)
         throw new Error('ลบสินค้าไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')
       }
-      await removeFromModels([p.model_path, p.thumbnail_url])
+      await removeFromModels([p.model_path, usdzPathFor(p.model_path), p.thumbnail_url])
       setNotice(`ลบ ${p.sku} แล้ว`)
       load()
     } catch (err) {

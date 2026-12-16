@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { publicModelUrl } from '../lib/supabase.js'
 import { formatDimensions } from '../lib/format.js'
+import { usdzPathFor } from '../lib/usdz.js'
 
 // หน้าต่างดูโมเดล 3D ของสินค้า 1 ชิ้น (หมุน/ซูมกล้องได้ แต่ขนาดโมเดลคงที่ตามของจริง)
 // โหลดไลบรารี model-viewer เฉพาะตอนเปิดครั้งแรก เพื่อไม่ให้หน้าแคตตาล็อกช้า
@@ -11,6 +12,21 @@ export default function ModelViewerDialog({ product, onClose }) {
   const viewerRef = useRef(null)
   const [libReady, setLibReady] = useState(Boolean(customElements.get('model-viewer')))
   const [status, setStatus] = useState('loading') // loading | ready | error
+  const [iosSrc, setIosSrc] = useState(null) // ไฟล์ .usdz ที่เตรียมไว้ (AR บน iPhone)
+  const [arFailed, setArFailed] = useState(false)
+
+  // มีไฟล์ .usdz คู่กับโมเดลไหม ถ้ามีให้ Quick Look ใช้ไฟล์นี้ (ไม่ต้องแปลงในมือถือตอนกดปุ่ม ซึ่งช้าและล้มบ่อย)
+  useEffect(() => {
+    const url = publicModelUrl(usdzPathFor(product.model_path))
+    if (!url) return
+    let alive = true
+    fetch(url, { method: 'HEAD' })
+      .then((r) => alive && r.ok && setIosSrc(url))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [product.model_path])
 
   useEffect(() => {
     dialogRef.current?.showModal()
@@ -31,11 +47,14 @@ export default function ModelViewerDialog({ product, onClose }) {
     if (!el) return
     const onLoad = () => setStatus('ready')
     const onError = () => setStatus('error')
+    const onArStatus = (e) => setArFailed(e.detail?.status === 'failed')
     el.addEventListener('load', onLoad)
     el.addEventListener('error', onError)
+    el.addEventListener('ar-status', onArStatus)
     return () => {
       el.removeEventListener('load', onLoad)
       el.removeEventListener('error', onError)
+      el.removeEventListener('ar-status', onArStatus)
     }
   }, [libReady])
 
@@ -65,6 +84,7 @@ export default function ModelViewerDialog({ product, onClose }) {
             ref={viewerRef}
             src={src}
             poster={publicModelUrl(product.thumbnail_url) ?? undefined}
+            ios-src={iosSrc ?? undefined}
             alt={`โมเดล 3D ของ ${product.name}`}
             camera-controls=""
             touch-action="pan-y"
@@ -79,6 +99,11 @@ export default function ModelViewerDialog({ product, onClose }) {
           </model-viewer>
         )}
         {status === 'loading' && <p className="viewer-msg" data-testid="model-loading">กำลังโหลด...</p>}
+        {arFailed && (
+          <p className="viewer-msg alert" role="alert" data-testid="ar-failed">
+            เปิด AR ไม่สำเร็จ ลองเปิดหน้านี้ใน Chrome (Android) หรือ Safari (iPhone) แล้วกดอีกครั้ง
+          </p>
+        )}
         {status === 'error' && (
           <p className="viewer-msg alert" role="alert">โหลดโมเดล 3D ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</p>
         )}

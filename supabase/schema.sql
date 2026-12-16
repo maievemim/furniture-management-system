@@ -122,10 +122,12 @@ create policy "room_items_read_all"   on public.room_items for select using (tru
 create policy "room_items_insert_all" on public.room_items for insert with check (true);
 
 -- ---------- Storage bucket models (public) ----------
+-- model/vnd.usdz+zip: ไฟล์ .usdz สำหรับ AR บน iPhone (Quick Look ต้องได้ MIME นี้) เก็บที่ usdz/
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('models', 'models', true, 5242880,
-        array['model/gltf-binary', 'application/octet-stream', 'image/jpeg', 'image/png', 'image/webp'])
-on conflict (id) do update set public = true, file_size_limit = 5242880;
+        array['model/gltf-binary', 'model/vnd.usdz+zip', 'application/octet-stream', 'image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 5242880,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "models_read_all"     on storage.objects;
 drop policy if exists "models_write_admin"  on storage.objects;

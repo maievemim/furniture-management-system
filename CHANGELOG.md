@@ -7,8 +7,12 @@
 - Android เปิด AR ด้วย Scene Viewer ก่อน WebXR (`ar-modes="scene-viewer webxr quick-look"`)
 - หน้าอัปโหลดแอดมินไม่รับ .glb ที่ใช้ texture WebP/AVIF/KTX2 หรือ meshopt พร้อมบอกวิธีแก้
 - สคริปต์อัปโหลดสินค้าตัวอย่างใช้ชื่อไฟล์โมเดลที่มี hash กันแคชไฟล์เก่า
+- iPhone กดปุ่ม AR แล้วไม่เกิดอะไร: Quick Look อ่าน .glb ไม่ได้ model-viewer ต้องแปลงเป็น .usdz ในมือถือตอนกด ซึ่งช้าและล้มบ่อย จึงสร้างไฟล์ `.usdz` ไว้ล่วงหน้า (`usdz/<ชื่อเดียวกับ .glb>.usdz`) ส่งผ่าน `ios-src` · หน้าแอดมินสร้างให้ตอนบันทึก · สคริปต์ `generate-usdz.mjs` สำหรับสินค้าเดิม · เตียงลดความละเอียดรูปทรงให้ .usdz ไม่เกิน 5 MB
+- แสดงข้อความภาษาไทยเมื่อเปิด AR ไม่สำเร็จ
+- `schema.sql`: bucket `models` รับ MIME `model/vnd.usdz+zip`
 
 ### ปัญหาที่ยังค้าง
+- ต้องรัน `schema.sql` ล่าสุด แล้วรัน `generate-usdz.mjs` เพื่ออัปโหลดไฟล์ .usdz
 - ต้องทดสอบ AR บนมือถือจริงอีกรอบ (Android Chrome + iPhone Safari)
 
 ## ยังไม่ได้ติด tag (แคตตาล็อกแยกประเภท)

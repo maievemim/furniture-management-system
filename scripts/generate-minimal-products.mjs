@@ -4,8 +4,9 @@
 // แล้ววัดขนาดจริงของทุกโมเดลเก็บไว้ที่ assets/minimal/dims.json (upload ใช้ค่านี้ เพื่อให้ขนาดในฐานข้อมูลเท่าโมเดล)
 // ต่อด้วย: node scripts/render-studio-thumbs.mjs --dir assets/minimal
 // วิธีรัน:  node scripts/generate-minimal-products.mjs   (ต้องต่ออินเทอร์เน็ต)
+//          node scripts/generate-minimal-products.mjs --only BD-101,BD-102   (สร้างเฉพาะบาง SKU)
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -46,7 +47,10 @@ const vite = await createServer({ root, logLevel: 'error', server: { port: 0 } }
 await vite.listen()
 const base = vite.resolvedUrls.local[0]
 const browser = await chromium.launch()
-const dims = {}
+const onlyArg = process.argv.indexOf('--only')
+const only = onlyArg > 0 ? new Set(process.argv[onlyArg + 1].split(',')) : null
+// --only: เก็บขนาดของชิ้นอื่นไว้เหมือนเดิม
+const dims = only ? JSON.parse(await readFile(path.join(outDir, 'dims.json'), 'utf8').catch(() => '{}')) : {}
 try {
   const page = await browser.newPage()
   await page.goto(base)
@@ -54,6 +58,7 @@ try {
     page.evaluate(async ([fn, args]) => (await import('/scripts/studio/pipeline.js'))[fn](...args), [fn, args])
 
   for (const p of MINIMAL_PRODUCTS) {
+    if (only && !only.has(p.sku)) continue
     const key = p.sku.toLowerCase()
     const out = path.join(outDir, `${key}.glb`)
     const raw = path.join(work, `${key}.raw.glb`)

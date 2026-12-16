@@ -68,6 +68,9 @@ test('กดดูแบบ 3D แล้วโหลดโมเดล .glb ไ�
   // Android เปิด AR ด้วย Scene Viewer ก่อน (ไม่ใช้ WebXR ในหน้าต่าง dialog)
   await expect(viewer).toHaveAttribute('ar-modes', /^scene-viewer/)
   await expect(viewer).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+  // iPhone: ถ้ามีไฟล์ .usdz คู่กับโมเดล ต้องส่งให้ Quick Look ผ่าน ios-src
+  const usdz = (await viewer.evaluate((el) => el.src)).replace('/glb/', '/usdz/').replace(/\.glb$/, '.usdz')
+  if ((await page.request.head(usdz)).ok()) await expect(viewer).toHaveAttribute('ios-src', usdz)
   await dialog.getByRole('button', { name: 'ปิด' }).click()
   await expect(dialog).toBeHidden()
 })

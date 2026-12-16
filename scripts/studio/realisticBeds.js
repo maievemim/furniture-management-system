@@ -88,7 +88,7 @@ function mesh(geo, mat, x, y, z) {
 
 // กล่องมุมมนที่ "พอง" ตรงกลางด้านบน (เบาะ/หมอน)
 function puffy(w, h, d, radius, puff, mat, seed = 1) {
-  const geo = new RoundedBoxGeometry(w, h, d, 6, radius)
+  const geo = new RoundedBoxGeometry(w, h, d, 4, radius)
   const p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
@@ -102,7 +102,7 @@ function puffy(w, h, d, radius, puff, mat, seed = 1) {
 
 // ผ้านวม: แผ่นหนาคลุมที่นอน มีรอยยับ และห้อยลงสองข้าง + ปลายเตียง
 function duvet(W, L, top, drop, mat, seed) {
-  const seg = 80
+  const seg = 48 // ละเอียดพอให้เห็นรอยยับ แต่ไฟล์ .usdz (AR บน iPhone) ไม่เกิน 5 MB
   const geo = new THREE.PlaneGeometry(W + drop * 2, L + drop, seg, seg)
   geo.rotateX(-Math.PI / 2)
   const p = geo.attributes.position
@@ -151,14 +151,14 @@ export function buildRealisticBed(spec) {
     g.add(leg)
   }
   // ฐานเตียง (บุผ้าหรือไม้) มุมมน
-  g.add(mesh(new RoundedBoxGeometry(W, baseTop - legH, L - headT, 4, 0.02), frameMat, 0, (legH + baseTop) / 2, headT / 2))
+  g.add(mesh(new RoundedBoxGeometry(W, baseTop - legH, L - headT, 3, 0.02), frameMat, 0, (legH + baseTop) / 2, headT / 2))
 
   // หัวเตียงบุผ้าแบบร่องแนวตั้ง
   const headMat = fabric(spec.headboard, seed + 2, 0.9)
   const ribs = Math.max(6, Math.round(W / 0.17))
   const rw = W / ribs
   for (let i = 0; i < ribs; i++) {
-    const rib = new RoundedBoxGeometry(rw - 0.004, H - legH, headT, 5, Math.min(0.035, rw / 2.2))
+    const rib = new RoundedBoxGeometry(rw - 0.004, H - legH, headT, 3, Math.min(0.035, rw / 2.2))
     g.add(mesh(rib, headMat, -W / 2 + rw * (i + 0.5), legH + (H - legH) / 2, -L / 2 + headT / 2))
   }
 
