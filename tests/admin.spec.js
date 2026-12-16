@@ -181,10 +181,10 @@ test.describe('หลังล็อกอิน', () => {
     await expect(page.getByTestId('survey-count').or(page.getByRole('alert'))).toBeVisible()
   })
 
-  test('หน้าผลประเมินผู้เชี่ยวชาญเปิดได้ และมีลิงก์ /expert ให้คัดลอก', async ({ page }) => {
+  test('หน้าผล IOC ผู้เชี่ยวชาญเปิดได้ และมีลิงก์ /expert ให้คัดลอก', async ({ page }) => {
     await login(page)
     await page.getByTestId('admin-nav-expert').click()
-    await expect(page.getByRole('heading', { name: 'ผลประเมินประสิทธิภาพโดยผู้เชี่ยวชาญ' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'ผลการตรวจ IOC โดยผู้เชี่ยวชาญ' })).toBeVisible()
     await expect(page.getByTestId('expert-link').locator('input')).toHaveValue(/\/expert$/)
     await expect(page.getByTestId('survey-count').or(page.getByRole('alert'))).toBeVisible()
   })

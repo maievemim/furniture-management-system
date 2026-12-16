@@ -609,3 +609,22 @@ fieldset.survey-section legend { padding: 0; float: left; width: 100%; }
   .tpl-preview { order: -1; }
   .tpl-list { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- แบบสอบถามความพึงพอใจ (ส่วนที่ 1) / แบบประเมิน IOC ---------- */
+.survey .choice-group { grid-template-columns: 1fr; gap: 0.4rem; padding: 0.6rem 0; }
+.survey .choice-group + .choice-group { border-top: 1px solid var(--border); }
+.survey-demo { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.ioc-guide ol { margin: 0 0 1rem; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+.ioc-scale { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.ioc-scale strong { display: inline-block; min-width: 2.2rem; }
+.ioc-options { margin: 0 0 0.5rem; }
+.ioc-q .survey-group-title { margin-top: 0.5rem; }
+.ioc-rating { grid-template-columns: repeat(3, minmax(0, 4.5rem)); }
+.ioc-suggest {
+  margin-top: 0.6rem; width: 100%; font: inherit; padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text);
+}
+.ioc-table td:first-child { white-space: normal; min-width: 16rem; }
+.ioc-note { margin-top: 0.25rem; }
+.ioc-pass { color: var(--ok-text); font-weight: 600; }
+.ioc-fail { color: var(--danger-text); font-weight: 600; }

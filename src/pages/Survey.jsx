@@ -1,17 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AGE_RANGES, DEVICES, GENDERS, SATISFACTION, flattenQuestions, submitSurvey } from '../lib/survey.js'
+import { DEMOGRAPHICS, OPEN_QUESTIONS, SATISFACTION, SYSTEM_NAME, flattenQuestions, submitSurvey } from '../lib/survey.js'
 import RatingQuestions, { firstUnanswered } from '../components/RatingQuestions.jsx'
 
 const QUESTION_COUNT = flattenQuestions(SATISFACTION.groups).length
 
-// แบบประเมินความพึงพอใจของผู้ใช้งาน (ไม่ต้องล็อกอิน ไม่เก็บข้อมูลส่วนตัว)
+// แบบสอบถามความพึงพอใจของผู้ใช้งาน 3 ส่วน (ไม่ต้องล็อกอิน ไม่เก็บชื่อหรือข้อมูลติดต่อ)
 export default function Survey() {
-  const [gender, setGender] = useState('')
-  const [ageRange, setAgeRange] = useState('')
-  const [device, setDevice] = useState('')
+  const [info, setInfo] = useState({}) // ส่วนที่ 1: field → ตัวเลือก
   const [scores, setScores] = useState(() => Array(QUESTION_COUNT).fill(0))
-  const [comment, setComment] = useState('')
+  const [answers, setAnswers] = useState({}) // ส่วนที่ 3: field → ข้อความ
   const [status, setStatus] = useState('idle') // idle | sending | done
   const [error, setError] = useState('')
 
@@ -23,8 +21,10 @@ export default function Survey() {
 
   async function onSubmit(e) {
     e.preventDefault()
-    if (!gender || !ageRange || !device) {
-      setError('กรุณากรอกข้อมูลทั่วไปให้ครบ (เพศ อายุ และอุปกรณ์ที่ใช้)')
+    const missingInfo = DEMOGRAPHICS.find((d) => !info[d.field])
+    if (missingInfo) {
+      setError(`กรุณากรอกข้อมูลทั่วไปให้ครบ (ยังไม่ได้ตอบ "${missingInfo.label}")`)
+      document.getElementById(`info-${missingInfo.field}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
     const missing = firstUnanswered(scores)
@@ -35,7 +35,7 @@ export default function Survey() {
     setError('')
     setStatus('sending')
     try {
-      await submitSurvey({ gender, ageRange, device, scores, comment })
+      await submitSurvey({ info, scores, answers })
       setStatus('done')
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
@@ -63,34 +63,45 @@ export default function Survey() {
         <p className="eyebrow">สำหรับผู้ทดลองใช้งาน</p>
         <h1>แบบประเมินความพึงพอใจ</h1>
         <p className="muted">
-          ต่อระบบการจัดการการวางเฟอร์นิเจอร์เสมือนจริงผ่านเว็บไซต์ · ใช้เวลาประมาณ 3 นาที · ไม่เก็บชื่อหรือข้อมูลติดต่อ
+          ที่มีต่อ{SYSTEM_NAME} · มี 3 ส่วน ใช้เวลาประมาณ 5 นาที · ไม่เก็บชื่อหรือข้อมูลติดต่อ
         </p>
       </div>
 
       <form onSubmit={onSubmit} noValidate data-testid="survey-form">
         <fieldset className="panel survey-section">
-          <legend className="panel-title">ตอนที่ 1 ข้อมูลทั่วไป</legend>
-          <ChoiceGroup label="เพศ" name="gender" options={GENDERS} value={gender} onChange={setGender} />
-          <ChoiceGroup label="อายุ" name="age" options={AGE_RANGES} value={ageRange} onChange={setAgeRange} />
-          <ChoiceGroup label="อุปกรณ์ที่ใช้ทดลอง" name="device" options={DEVICES} value={device} onChange={setDevice} />
+          <legend className="panel-title">ส่วนที่ 1 ข้อมูลทั่วไปของผู้ตอบแบบสอบถาม</legend>
+          {DEMOGRAPHICS.map((d, i) => (
+            <ChoiceGroup
+              key={d.field}
+              id={`info-${d.field}`}
+              label={`${i + 1}. ${d.label}`}
+              name={d.field}
+              options={d.options}
+              value={info[d.field] ?? ''}
+              onChange={(v) => setInfo((x) => ({ ...x, [d.field]: v }))}
+            />
+          ))}
         </fieldset>
 
         <div className="panel survey-section">
-          <h2 className="panel-title">ตอนที่ 2 ความพึงพอใจต่อระบบ</h2>
+          <h2 className="panel-title">ส่วนที่ 2 ความพึงพอใจที่มีต่อ{SYSTEM_NAME}</h2>
           <RatingQuestions form={SATISFACTION} scores={scores} onChange={setScore} />
         </div>
 
         <div className="panel survey-section">
-          <label className="field">
-            <span className="panel-title">ตอนที่ 3 ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)</span>
-            <textarea
-              rows={4}
-              maxLength={1000}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              data-testid="survey-comment"
-            />
-          </label>
+          <h2 className="panel-title">ส่วนที่ 3 ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)</h2>
+          {OPEN_QUESTIONS.map((q, i) => (
+            <label key={q.field} className="field">
+              <span>1.{i + 1} {q.label}</span>
+              <textarea
+                rows={3}
+                maxLength={1000}
+                value={answers[q.field] ?? ''}
+                onChange={(e) => setAnswers((x) => ({ ...x, [q.field]: e.target.value }))}
+                data-testid={`survey-${q.field}`}
+              />
+            </label>
+          ))}
         </div>
 
         <div className="survey-submit">
@@ -107,9 +118,9 @@ export default function Survey() {
   )
 }
 
-function ChoiceGroup({ label, name, options, value, onChange }) {
+function ChoiceGroup({ id, label, name, options, value, onChange }) {
   return (
-    <div className="choice-group" role="radiogroup" aria-label={label}>
+    <div className="choice-group" id={id} role="radiogroup" aria-label={label} data-testid={id}>
       <span className="choice-label">{label}</span>
       <div className="choices">
         {options.map((opt) => (
