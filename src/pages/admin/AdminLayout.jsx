@@ -18,7 +18,7 @@ export default function AdminLayout() {
           <NavLink to="/admin/orders" data-testid="admin-nav-orders">คำสั่งซื้อ</NavLink>
           <NavLink to="/admin/report" data-testid="admin-nav-report">รายงานความนิยม</NavLink>
           <NavLink to="/admin/survey" data-testid="admin-nav-survey">ผลประเมินความพึงพอใจ</NavLink>
-          <NavLink to="/admin/expert" data-testid="admin-nav-expert">ผลประเมินผู้เชี่ยวชาญ</NavLink>
+          <NavLink to="/admin/expert" data-testid="admin-nav-expert">ผล IOC ผู้เชี่ยวชาญ</NavLink>
           <NavLink to="/admin/admins" data-testid="admin-nav-admins">จัดการผู้ดูแล</NavLink>
         </nav>
         <div className="admin-user">

@@ -1,12 +1,8 @@
-import { AGE_RANGES, DEVICES, GENDERS, SATISFACTION, fetchSurveyResponses } from '../../lib/survey.js'
+import { DEMOGRAPHICS, OPEN_QUESTIONS, SATISFACTION, fetchSurveyResponses } from '../../lib/survey.js'
 import EvaluationReport from './EvaluationReport.jsx'
 
 const nf = new Intl.NumberFormat('th-TH')
-const INFO = [
-  { label: 'เพศ', field: 'gender' },
-  { label: 'อายุ', field: 'age_range' },
-  { label: 'อุปกรณ์', field: 'device' },
-]
+const INFO = DEMOGRAPHICS.map((d) => ({ label: d.label, field: d.field }))
 
 // /admin/survey ผลประเมินความพึงพอใจของผู้ใช้งาน (วัตถุประสงค์ข้อ 2.3 กลุ่มตัวอย่าง 30 คน)
 export default function SurveyReport() {
@@ -19,11 +15,12 @@ export default function SurveyReport() {
       unit="คน"
       target={30}
       emptyText="ยังไม่มีผู้ตอบแบบประเมิน ส่งลิงก์ /survey ให้กลุ่มตัวอย่างหลังทดลองใช้ระบบ"
+      textFields={OPEN_QUESTIONS}
       extra={(responses) => (
         <div className="survey-demo">
-          <Breakdown title="เพศ" field="gender" options={GENDERS} responses={responses} />
-          <Breakdown title="อายุ" field="age_range" options={AGE_RANGES} responses={responses} />
-          <Breakdown title="อุปกรณ์" field="device" options={DEVICES} responses={responses} />
+          {DEMOGRAPHICS.map((d) => (
+            <Breakdown key={d.field} title={d.label} field={d.field} options={d.options} responses={responses} />
+          ))}
         </div>
       )}
     />

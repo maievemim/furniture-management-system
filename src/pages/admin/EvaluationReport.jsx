@@ -5,14 +5,18 @@ const f2 = (v) => (Number.isFinite(v) ? v.toFixed(2) : '—')
 const nf = new Intl.NumberFormat('th-TH')
 
 // รายงานผลแบบประเมิน: x̄, S.D. และระดับ รายข้อ รายด้าน ภาพรวม + ดาวน์โหลด CSV
-// ใช้ทั้งผลประเมินความพึงพอใจ (2.3) และผลประเมินผู้เชี่ยวชาญ (2.1)
-//   form       SATISFACTION | EXPERT จาก lib/survey.js
+// ใช้กับผลประเมินความพึงพอใจ (ผล IOC ของผู้เชี่ยวชาญอยู่ที่ ExpertReport.jsx)
+//   form       SATISFACTION จาก lib/survey.js
 //   fetchRows  ฟังก์ชันโหลดคำตอบ
 //   infoColumns [{ label, field }] ข้อมูลผู้ตอบที่ใส่ใน CSV
 //   unit       หน่วยนับผู้ตอบ เช่น "คน" / "ท่าน"
 //   intro      ส่วนบนเพิ่มเติม (เช่นลิงก์สำหรับส่งให้ผู้ประเมิน)
 //   extra      (responses) => ส่วนท้ายเพิ่มเติม (เช่นสัดส่วนเพศ/อายุ)
-export default function EvaluationReport({ title, form, fetchRows, infoColumns, unit, target, emptyText, intro, extra, testid }) {
+//   textFields [{ label, field }] คำถามปลายเปิด (ค่าเริ่มต้น: comment)
+export default function EvaluationReport({
+  title, form, fetchRows, infoColumns, unit, target, emptyText, intro, extra, testid,
+  textFields = [{ label: 'ข้อเสนอแนะ', field: 'comment' }],
+}) {
   const [responses, setResponses] = useState([])
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
@@ -37,16 +41,15 @@ export default function EvaluationReport({ title, form, fetchRows, infoColumns, 
 
   const summary = useMemo(() => summarize(responses, form.groups), [responses, form])
   const level = (m) => interpretMean(m, form.levels)
-  const comments = responses.filter((r) => r.comment)
 
   function downloadCsv() {
     const questions = flattenQuestions(form.groups)
-    const header = ['วันที่', ...infoColumns.map((c) => c.label), ...questions.map((q) => `ข้อ ${q.no}`), 'ข้อเสนอแนะ']
+    const header = ['วันที่', ...infoColumns.map((c) => c.label), ...questions.map((q) => `ข้อ ${q.no}`), ...textFields.map((t) => t.label)]
     const rows = responses.map((r) => [
       new Date(r.created_at).toLocaleString('th-TH'),
       ...infoColumns.map((c) => r[c.field] ?? ''),
       ...r.scores,
-      r.comment ?? '',
+      ...textFields.map((t) => r[t.field] ?? ''),
     ])
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
     const csv = '﻿' + [header, ...rows].map((row) => row.map(esc).join(',')).join('\r\n')
@@ -136,22 +139,26 @@ export default function EvaluationReport({ title, form, fetchRows, infoColumns, 
 
               {extra?.(responses)}
 
-              {comments.length > 0 && (
-                <div className="panel">
-                  <h2 className="panel-title">ข้อเสนอแนะ ({nf.format(comments.length)})</h2>
-                  <ul className="comments">
-                    {comments.map((r) => (
-                      <li key={r.id}>
-                        <p>{r.comment}</p>
-                        <span className="muted small">
-                          {new Date(r.created_at).toLocaleDateString('th-TH', { dateStyle: 'medium' })}
-                          {infoColumns.map((c) => (r[c.field] ? ` · ${r[c.field]}` : '')).join('')}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              {textFields.map((t) => {
+                const rows = responses.filter((r) => r[t.field])
+                if (rows.length === 0) return null
+                return (
+                  <div key={t.field} className="panel" data-testid={`answers-${t.field}`}>
+                    <h2 className="panel-title">{t.label} ({nf.format(rows.length)})</h2>
+                    <ul className="comments">
+                      {rows.map((r) => (
+                        <li key={r.id}>
+                          <p>{r[t.field]}</p>
+                          <span className="muted small">
+                            {new Date(r.created_at).toLocaleDateString('th-TH', { dateStyle: 'medium' })}
+                            {infoColumns.map((c) => (r[c.field] ? ` · ${r[c.field]}` : '')).join('')}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
             </>
           )}
         </>

@@ -138,54 +138,73 @@ create policy "models_write_admin"  on storage.objects for insert to authenticat
 create policy "models_update_admin" on storage.objects for update to authenticated using (bucket_id = 'models');
 create policy "models_delete_admin" on storage.objects for delete to authenticated using (bucket_id = 'models');
 
--- ---------- survey_responses : แบบประเมินความพึงพอใจ (วัตถุประสงค์ข้อ 2.3) ----------
--- ไม่เก็บชื่อหรือข้อมูลติดต่อ scores = คะแนน 1–5 เรียงตามข้อใน src/lib/survey.js (12 ข้อ)
+-- ---------- แบบสอบถามความพึงพอใจ + แบบประเมิน IOC (16 ธ.ค. 2569 ตามไฟล์ "แบบประเมิน ปอม.pdf") ----------
+-- รุ่นเดิม (survey_responses 12 ข้อ + device, expert_reviews 19 ข้อ) ใช้คำถามคนละชุด
+-- ลบทิ้งเฉพาะเมื่อยังเป็นรุ่นเดิมและไม่มีข้อมูล (ตรวจแล้ว 16 ธ.ค. ว่าว่างทั้งสองตาราง) ถ้ามีข้อมูลจะไม่ลบ
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'survey_responses' and column_name = 'device') then
+    if exists (select 1 from public.survey_responses) then
+      raise notice 'survey_responses รุ่นเดิมมีข้อมูลอยู่ ไม่ลบ: ย้ายข้อมูลออกก่อนแล้วรันใหม่';
+    else
+      drop table public.survey_responses;
+    end if;
+  end if;
+  if to_regclass('public.expert_reviews') is not null and not exists (select 1 from public.expert_reviews) then
+    drop table public.expert_reviews;
+  end if;
+end $$;
+
+-- survey_responses : แบบสอบถามความพึงพอใจ 3 ส่วน (ไม่เก็บชื่อหรือข้อมูลติดต่อ)
+-- ตัวเลือกต้องตรงกับ DEMOGRAPHICS ใน src/lib/survey.js · scores = คะแนน 1–5 เรียงตามข้อ (20 ข้อ 4 ด้าน)
 create table if not exists public.survey_responses (
-  id         bigint generated always as identity primary key,
-  gender     text not null check (gender in ('ชาย', 'หญิง', 'ไม่ระบุ')),
-  age_range  text not null check (age_range in ('ต่ำกว่า 20 ปี', '20–29 ปี', '30–39 ปี', '40–49 ปี', '50 ปีขึ้นไป')),
-  device     text not null check (device in ('มือถือ', 'แท็บเล็ต', 'คอมพิวเตอร์')),
-  scores     smallint[] not null
-             check (array_length(scores, 1) = 12 and 1 <= all(scores) and 5 >= all(scores)),
-  comment    text check (char_length(comment) <= 1000),
-  created_at timestamptz not null default now()
+  id                 bigint generated always as identity primary key,
+  gender             text not null check (gender in ('ชาย', 'หญิง')),
+  occupation         text not null check (occupation in ('นักเรียน/นักศึกษา', 'ข้าราชการ', 'พนักงานบริษัท', 'ธุรกิจส่วนตัว', 'อื่นๆ')),
+  age_range          text not null check (age_range in ('ต่ำกว่า 18 ปี', '18–20 ปี', '21–30 ปี', '31 ปีขึ้นไป')),
+  furniture_interest text not null check (furniture_interest in ('เก้าอี้', 'โต๊ะ', 'โซฟา', 'อื่นๆ')),
+  arranged_before    text not null check (arranged_before in ('เคย', 'ไม่เคย')),
+  used_similar_app   text not null check (used_similar_app in ('เคย', 'ไม่เคย')),
+  scores             smallint[] not null
+                     check (array_length(scores, 1) = 20 and 1 <= all(scores) and 5 >= all(scores)),
+  impressed          text check (char_length(impressed) <= 1000),  -- สิ่งที่ประทับใจ / เป็นประโยชน์
+  improve            text check (char_length(improve) <= 1000),    -- สิ่งที่ควรปรับปรุง / เพิ่มเติม
+  created_at         timestamptz not null default now()
 );
 
 grant insert on public.survey_responses to anon, authenticated;
 grant select on public.survey_responses to authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
-
 alter table public.survey_responses enable row level security;
-
 -- ทุกคนส่งแบบประเมินได้ แต่เฉพาะแอดมิน (ล็อกอิน) อ่านผลได้
 drop policy if exists "survey_insert_all"  on public.survey_responses;
 drop policy if exists "survey_read_admin"  on public.survey_responses;
 create policy "survey_insert_all" on public.survey_responses for insert with check (true);
 create policy "survey_read_admin" on public.survey_responses for select to authenticated using (true);
 
--- ---------- expert_reviews : แบบประเมินประสิทธิภาพของระบบโดยผู้เชี่ยวชาญ (วัตถุประสงค์ข้อ 2.1) ----------
--- scores = คะแนน 1–5 เรียงตามข้อใน EXPERT ของ src/lib/survey.js (19 ข้อ) ชื่อ/ตำแหน่งไม่บังคับ
-create table if not exists public.expert_reviews (
+-- ioc_reviews : ผู้เชี่ยวชาญตรวจความสอดคล้องของข้อคำถาม (IOC) ทุกข้อของแบบสอบถาม
+-- ratings = +1 / 0 / -1 เรียงตาม IOC_ITEMS ใน src/lib/survey.js (6 + 20 + 2 = 28 ข้อ)
+-- suggestions = ข้อเสนอแนะรายข้อ (ช่องว่างเป็น null) ชื่อ/ตำแหน่งไม่บังคับ
+create table if not exists public.ioc_reviews (
   id            bigint generated always as identity primary key,
   reviewer_name text check (char_length(reviewer_name) <= 100),
   position      text check (char_length(position) <= 150),
-  scores        smallint[] not null
-                check (array_length(scores, 1) = 19 and 1 <= all(scores) and 5 >= all(scores)),
+  ratings       smallint[] not null
+                check (array_length(ratings, 1) = 28 and -1 <= all(ratings) and 1 >= all(ratings)),
+  suggestions   text[] not null check (array_length(suggestions, 1) = 28),
   comment       text check (char_length(comment) <= 2000),
   created_at    timestamptz not null default now()
 );
 
-grant insert on public.expert_reviews to anon, authenticated;
-grant select on public.expert_reviews to authenticated;
+grant insert on public.ioc_reviews to anon, authenticated;
+grant select on public.ioc_reviews to authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
-
-alter table public.expert_reviews enable row level security;
-
+alter table public.ioc_reviews enable row level security;
 -- ผู้เชี่ยวชาญส่งได้โดยไม่ต้องล็อกอิน แต่เฉพาะแอดมินอ่านผลได้
-drop policy if exists "expert_insert_all" on public.expert_reviews;
-drop policy if exists "expert_read_admin" on public.expert_reviews;
-create policy "expert_insert_all" on public.expert_reviews for insert with check (true);
-create policy "expert_read_admin" on public.expert_reviews for select to authenticated using (true);
+drop policy if exists "ioc_insert_all" on public.ioc_reviews;
+drop policy if exists "ioc_read_admin" on public.ioc_reviews;
+create policy "ioc_insert_all" on public.ioc_reviews for insert with check (true);
+create policy "ioc_read_admin" on public.ioc_reviews for select to authenticated using (true);
 
 -- ---------- orders / order_items : สั่งซื้อสินค้า (เดโม ไม่มีการชำระเงินจริง) ----------
 -- ลูกค้าไม่ต้องสมัครสมาชิก · สร้างคำสั่งซื้อได้ทางฟังก์ชัน place_order เท่านั้น (คำนวณราคาจากตาราง products เอง
