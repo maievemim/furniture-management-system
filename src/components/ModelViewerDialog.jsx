@@ -38,23 +38,36 @@ export default function ModelViewerDialog({ product, onClose }) {
   const [copied, setCopied] = useState(false)
   const [showArHelp, setShowArHelp] = useState(false)
   const [askCamera, setAskCamera] = useState(false) // หน้าต่างแจ้งก่อนเปิดกล้อง
-  const [arAppMissing, setArAppMissing] = useState(false) // Android: กดแล้วแอป AR ของ Google ไม่เปิด
+  const [arAppMissing, setArAppMissing] = useState(null) // Android: 'notopened' | 'closed' (แอป AR ของ Google ไม่ทำงาน)
   const watchRef = useRef(null)
 
   // Android เปิด AR ด้วยแอปของ Google (Scene Viewer) ถ้าแอปเปิดขึ้นมา หน้าเว็บจะถูกซ่อน
-  // ถ้าผ่านไป 3 วินาทีหน้าเว็บยังแสดงอยู่ แปลว่าแอปไม่เปิด → บอกวิธีแก้ (ติดตั้ง ARCore ฯลฯ)
+  // - 3 วินาทีแล้วหน้าเว็บยังไม่ถูกซ่อน → แอปไม่เปิด ('notopened')
+  // - หน้าเว็บถูกซ่อนแล้วกลับมาภายใน 4 วินาที (จอดำแวบเดียว) → แอปเปิดแล้วปิดทันที ('closed')
+  // ทั้งสองกรณีบอกวิธีแก้ (ติดตั้ง ARCore ฯลฯ) ถ้าผู้ใช้อยู่ในแอป AR นานกว่านั้นถือว่าใช้งานได้
   function watchArAppLaunch() {
     clearTimeout(watchRef.current)
-    let left = false
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') left = true
+    let hiddenAt = 0
+    const onChange = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now()
+      else if (hiddenAt && Date.now() - hiddenAt < 4000) {
+        cleanup()
+        setArAppMissing('closed')
+      }
     }
-    document.addEventListener('visibilitychange', onHide)
-    window.addEventListener('blur', onHide)
+    const cleanup = () => {
+      clearTimeout(watchRef.current)
+      document.removeEventListener('visibilitychange', onChange)
+    }
+    document.addEventListener('visibilitychange', onChange)
     watchRef.current = setTimeout(() => {
-      document.removeEventListener('visibilitychange', onHide)
-      window.removeEventListener('blur', onHide)
-      if (!left && document.visibilityState === 'visible') setArAppMissing(true)
+      if (!hiddenAt) {
+        cleanup()
+        setArAppMissing('notopened')
+      } else {
+        // อยู่ในแอป AR เกิน 3 วินาทีแล้ว รอดูอีกพัก แล้วเลิกเฝ้า
+        watchRef.current = setTimeout(cleanup, 5000)
+      }
     }, 3000)
   }
   useEffect(() => () => clearTimeout(watchRef.current), [])
@@ -76,7 +89,7 @@ export default function ModelViewerDialog({ product, onClose }) {
   function launchAR() {
     setAskCamera(false)
     sessionStorage.setItem('ar-camera-ok', '1')
-    setArAppMissing(false)
+    setArAppMissing(null)
     if (IS_IOS && usdzUrl) {
       openQuickLook(usdzUrl)
     } else {
@@ -209,7 +222,8 @@ export default function ModelViewerDialog({ product, onClose }) {
       {arAppMissing && (
         <div className="ar-note" role="alert" data-testid="ar-app-missing">
           <p>
-            <strong>แอป AR ของ Google ไม่เปิด</strong> ลองทีละข้อ แล้วกด "ดูในห้องจริง (AR)" อีกครั้ง
+            <strong>{arAppMissing === 'closed' ? 'แอป AR ของ Google เปิดแล้วปิดทันที' : 'แอป AR ของ Google ไม่เปิด'}</strong>{' '}
+            ลองทีละข้อ แล้วกด "ดูในห้องจริง (AR)" อีกครั้ง
           </p>
           <ol>
             <li>
