@@ -141,17 +141,23 @@ create policy "models_delete_admin" on storage.objects for delete to authenticat
 -- ---------- แบบสอบถามความพึงพอใจ + แบบประเมิน IOC (16 ธ.ค. 2569 ตามไฟล์ "แบบประเมิน ปอม.pdf") ----------
 -- รุ่นเดิม (survey_responses 12 ข้อ + device, expert_reviews 19 ข้อ) ใช้คำถามคนละชุด
 -- ลบทิ้งเฉพาะเมื่อยังเป็นรุ่นเดิมและไม่มีข้อมูล (ตรวจแล้ว 16 ธ.ค. ว่าว่างทั้งสองตาราง) ถ้ามีข้อมูลจะไม่ลบ
+-- ใช้ execute (dynamic SQL) เพื่อไม่ให้ PostgreSQL ตรวจชื่อตารางที่ไม่มีแล้วตอนรันซ้ำ
 do $$
+declare
+  has_rows boolean;
 begin
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'survey_responses' and column_name = 'device') then
-    if exists (select 1 from public.survey_responses) then
-      raise notice 'survey_responses รุ่นเดิมมีข้อมูลอยู่ ไม่ลบ: ย้ายข้อมูลออกก่อนแล้วรันใหม่';
-    else
-      drop table public.survey_responses;
+    execute 'select exists (select 1 from public.survey_responses)' into has_rows;
+    if has_rows then
+      raise exception 'survey_responses รุ่นเดิมมีข้อมูลอยู่ ไม่ลบให้: ลบหรือเปลี่ยนชื่อตารางเดิมก่อน แล้วรันไฟล์นี้ใหม่';
     end if;
+    execute 'drop table public.survey_responses';
   end if;
-  if to_regclass('public.expert_reviews') is not null and not exists (select 1 from public.expert_reviews) then
-    drop table public.expert_reviews;
+  if to_regclass('public.expert_reviews') is not null then
+    execute 'select exists (select 1 from public.expert_reviews)' into has_rows;
+    if not has_rows then
+      execute 'drop table public.expert_reviews';
+    end if;
   end if;
 end $$;
 
