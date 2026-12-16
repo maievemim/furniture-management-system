@@ -20,7 +20,7 @@ test.describe('ค้นหาด้วยรูป', () => {
     test.slow()
     await page.goto('/search')
     await page.getByTestId('search-file').setInputFiles('public/home/ar-room.jpg')
-    await expect(page.getByTestId('search-preview')).toBeVisible()
+    await expect(page.getByTestId('search-preview')).toBeVisible({ timeout: 15_000 }) // เครื่องช้าตอนรันหลายเทสพร้อมกัน
     const first = page.getByTestId('product-card').first()
     await expect(first).toBeVisible({ timeout: 120_000 })
     await expect(first).toContainText('CH-001')

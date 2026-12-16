@@ -189,6 +189,25 @@ test.describe('หลังล็อกอิน', () => {
     await expect(page.getByTestId('survey-count').or(page.getByRole('alert'))).toBeVisible()
   })
 
+  test('หน้าผล IOC พิมพ์/บันทึก PDF ได้ และตอนพิมพ์ซ่อนเมนูกับปุ่ม', async ({ page }) => {
+    // ข้อมูลจำลองผู้เชี่ยวชาญ 1 ท่าน (ดักคำขอ ไม่อ่านข้อมูลจริง)
+    await page.route('**/rest/v1/ioc_reviews*', (route) =>
+      route.fulfill({ json: [{ id: 1, reviewer_name: 'ทดสอบ', position: null, ratings: Array(28).fill(1), suggestions: Array(28).fill(null), comment: null, created_at: new Date().toISOString() }] }),
+    )
+    await login(page)
+    await page.goto('/admin/expert')
+    await expect(page.getByTestId('ioc-table')).toBeVisible()
+    await expect(page.getByTestId('ioc-passed')).toContainText('28')
+    await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++ } })
+    await page.getByTestId('report-print').click()
+    expect(await page.evaluate(() => window.__printed)).toBe(1)
+    await page.emulateMedia({ media: 'print' })
+    await expect(page.locator('.topbar')).toBeHidden()
+    await expect(page.getByTestId('expert-link')).toBeHidden()
+    await expect(page.getByTestId('report-print')).toBeHidden()
+    await expect(page.getByTestId('ioc-table')).toBeVisible()
+  })
+
   test('หน้ารายงานแสดงสถิติ กราฟ และตาราง', async ({ page }) => {
     await login(page)
     await page.getByTestId('admin-nav-report').click()

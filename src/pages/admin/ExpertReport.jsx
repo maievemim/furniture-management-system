@@ -53,7 +53,12 @@ export default function ExpertReport() {
       <div className="page-head">
         <h1>ผลการตรวจ IOC โดยผู้เชี่ยวชาญ</h1>
         {status === 'ready' && summary.count > 0 && (
-          <button type="button" className="btn btn-outline" onClick={downloadCsv} data-testid="ioc-csv">ดาวน์โหลด CSV</button>
+          <div className="btn-row no-print">
+            <button type="button" className="btn btn-outline" onClick={() => window.print()} data-testid="report-print">
+              พิมพ์ / บันทึก PDF
+            </button>
+            <button type="button" className="btn btn-outline" onClick={downloadCsv} data-testid="ioc-csv">ดาวน์โหลด CSV</button>
+          </div>
         )}
       </div>
       <ShareLink />
@@ -171,7 +176,7 @@ function ShareLink() {
     }
   }
   return (
-    <div className="panel share-box" data-testid="expert-link">
+    <div className="panel share-box no-print" data-testid="expert-link">
       <p className="small">ส่งลิงก์นี้ให้ผู้เชี่ยวชาญ {TARGET} ท่าน ตรวจความสอดคล้องของข้อคำถามในแบบสอบถามความพึงพอใจ (IOC)</p>
       <input readOnly value={url} onFocus={(e) => e.target.select()} />
       <div className="btn-row">

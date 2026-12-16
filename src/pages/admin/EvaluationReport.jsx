@@ -66,9 +66,14 @@ export default function EvaluationReport({
       <div className="page-head">
         <h1>{title}</h1>
         {status === 'ready' && responses.length > 0 && (
-          <button type="button" className="btn btn-outline" onClick={downloadCsv} data-testid="survey-csv">
-            ดาวน์โหลด CSV
-          </button>
+          <div className="btn-row no-print">
+            <button type="button" className="btn btn-outline" onClick={() => window.print()} data-testid="report-print">
+              พิมพ์ / บันทึก PDF
+            </button>
+            <button type="button" className="btn btn-outline" onClick={downloadCsv} data-testid="survey-csv">
+              ดาวน์โหลด CSV
+            </button>
+          </div>
         )}
       </div>
       {intro}
