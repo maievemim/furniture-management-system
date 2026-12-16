@@ -6,7 +6,8 @@ const PAGES = ['/', '/catalog', '/cart', '/search', '/planner', '/survey', '/exp
 for (const path of PAGES) {
   test(`ตัวอักษรทุกจุดไม่เล็กกว่า 16px: ${path}`, async ({ page }) => {
     await page.goto(path)
-    await page.waitForLoadState('networkidle')
+    // รอแค่โหลดหน้า (CSS ครบ) ไม่รอ networkidle เพราะหน้า /search ดาวน์โหลดโมเดล AI 90 MB ต่อเนื่อง
+    await page.waitForLoadState('load')
     const findSmall = () =>
       page.evaluate(() =>
         [...document.querySelectorAll('body *')]
