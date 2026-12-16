@@ -71,7 +71,9 @@ test('กดดูแบบ 3D แล้วโหลดโมเดล .glb ไ�
   // iPhone: ถ้ามีไฟล์ .usdz คู่กับโมเดล ต้องส่งให้ Quick Look ผ่าน ios-src
   const usdz = (await viewer.evaluate((el) => el.src)).replace('/glb/', '/usdz/').replace(/\.glb$/, '.usdz')
   if ((await page.request.head(usdz)).ok()) await expect(viewer).toHaveAttribute('ios-src', usdz)
-  // คอมพิวเตอร์เปิด AR ไม่ได้: ต้องบอกให้เปิดบนมือถือ พร้อมลิงก์ที่เปิดสินค้าชิ้นนี้ได้ทันที
+  // ปุ่ม AR แสดงทุกอุปกรณ์ · คอมพิวเตอร์เปิด AR ไม่ได้: กดแล้วต้องบอกให้เปิดบนมือถือ พร้อมลิงก์ที่เปิดสินค้าชิ้นนี้ได้ทันที
+  await expect(dialog.getByTestId('ar-unavailable')).toHaveCount(0)
+  await dialog.getByTestId('ar-open').click()
   await expect(dialog.getByTestId('ar-unavailable')).toContainText('ใช้ได้บนมือถือเท่านั้น')
   await expect(dialog.getByTestId('ar-link')).toHaveValue(/\/catalog\?view=/)
   await dialog.getByRole('button', { name: 'ปิด' }).click()

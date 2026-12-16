@@ -16,6 +16,7 @@ export default function ModelViewerDialog({ product, onClose }) {
   const [arFailed, setArFailed] = useState(false)
   const [arAvailable, setArAvailable] = useState(null) // false = อุปกรณ์นี้เปิด AR ไม่ได้ (เช่น คอมพิวเตอร์)
   const [copied, setCopied] = useState(false)
+  const [showArHelp, setShowArHelp] = useState(false)
   const shareUrl = `${window.location.origin}/catalog?view=${encodeURIComponent(product.sku)}`
 
   // model-viewer ซ่อนปุ่ม AR เองบนอุปกรณ์ที่ไม่รองรับ → บอกผู้ใช้ให้เปิดบนมือถือแทนการซ่อนเงียบ ๆ
@@ -24,6 +25,17 @@ export default function ModelViewerDialog({ product, onClose }) {
     const t = setTimeout(() => setArAvailable(Boolean(viewerRef.current?.canActivateAR)), 300)
     return () => clearTimeout(t)
   }, [status, iosSrc])
+
+  // ปุ่ม AR ของเราเอง (แสดงตลอด): อุปกรณ์ที่รองรับ → เปิด AR · ไม่รองรับ → บอกวิธีเปิดบนมือถือ
+  function openAR() {
+    const el = viewerRef.current
+    if (el?.canActivateAR) {
+      setShowArHelp(false)
+      el.activateAR()
+    } else {
+      setShowArHelp(true)
+    }
+  }
 
   async function copyLink() {
     try {
@@ -113,9 +125,8 @@ export default function ModelViewerDialog({ product, onClose }) {
             ar-scale="fixed"
             data-testid="model-viewer"
             data-status={status}
-          >
-            <button slot="ar-button" className="btn ar-btn" type="button">ดูในห้องจริง (AR)</button>
-          </model-viewer>
+            style={{ '--ar-button-display': 'none' }}
+          />
         )}
         {status === 'loading' && <p className="viewer-msg" data-testid="model-loading">กำลังโหลด...</p>}
         {arFailed && (
@@ -127,7 +138,14 @@ export default function ModelViewerDialog({ product, onClose }) {
           <p className="viewer-msg alert" role="alert">โหลดโมเดล 3D ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</p>
         )}
       </div>
-      {arAvailable === false && (
+      {status === 'ready' && (
+        <div className="ar-bar">
+          <button type="button" className="btn ar-open" onClick={openAR} data-testid="ar-open">
+            ดูในห้องจริง (AR)
+          </button>
+        </div>
+      )}
+      {showArHelp && arAvailable === false && (
         <div className="ar-note" data-testid="ar-unavailable">
           <p>
             <strong>ดูในห้องจริง (AR) ใช้ได้บนมือถือเท่านั้น</strong> เปิดลิงก์นี้ด้วย Chrome (Android) หรือ
