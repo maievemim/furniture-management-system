@@ -45,6 +45,27 @@ create table if not exists public.room_items (
 create index if not exists room_items_room_id_idx    on public.room_items(room_id);
 create index if not exists room_items_product_id_idx on public.room_items(product_id);
 
+-- ---------- products.category : ประเภทสินค้า (หน้าแคตตาล็อกแยกตามประเภท) ----------
+-- key ต้องตรงกับ src/lib/categories.js · เพิ่มแบบ alter เพื่อให้รันซ้ำบนฐานข้อมูลเดิมได้
+alter table public.products add column if not exists category text not null default 'other';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'products_category_check') then
+    alter table public.products add constraint products_category_check
+      check (category in ('table', 'chair', 'bed', 'storage', 'other'));
+  end if;
+end $$;
+-- สินค้าที่ยังไม่มีประเภท เดาจากชื่อ (ลำดับเดียวกับ guessCategory: เตียง → โต๊ะ → เก้าอี้ → ตู้/ชั้นวาง)
+update public.products set category = case
+    when name ~ 'เตียง' then 'bed'
+    when name ~ 'โต๊ะ' then 'table'
+    when name ~ '(เก้าอี้|สตูล|โซฟา|อาร์มแชร์|ออตโตมัน|ม้านั่ง)' then 'chair'
+    when name ~ '(ตู้|ชั้น|ลิ้นชัก)' then 'storage'
+    else 'other'
+  end
+where category = 'other';
+create index if not exists products_category_idx on public.products(category);
+
 -- ---------- view : ความนิยมสินค้า ----------
 create or replace view public.product_popularity
 with (security_invoker = true) as

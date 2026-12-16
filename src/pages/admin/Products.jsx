@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, publicModelUrl } from '../../lib/supabase.js'
 import { fetchProducts } from '../../lib/products.js'
+import { categoryLabel, categoryOf } from '../../lib/categories.js'
 import { removeFromModels } from '../../lib/uploads.js'
 import { formatBaht, formatDimensions } from '../../lib/format.js'
 import ProductForm from './ProductForm.jsx'
@@ -83,6 +84,7 @@ export default function Products() {
                 <th>รูป</th>
                 <th>รหัส</th>
                 <th>ชื่อสินค้า</th>
+                <th>ประเภท</th>
                 <th>ขนาด (ก×ล×ส)</th>
                 <th className="num">ราคา</th>
                 <th>โมเดล</th>
@@ -97,6 +99,7 @@ export default function Products() {
                   </td>
                   <td>{p.sku}</td>
                   <td>{p.name}</td>
+                  <td>{categoryLabel(categoryOf(p))}</td>
                   <td>{formatDimensions(p)}</td>
                   <td className="num">{formatBaht(p.price)}</td>
                   <td data-testid="admin-model-status">

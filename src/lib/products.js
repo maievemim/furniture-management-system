@@ -7,7 +7,11 @@ export async function fetchProducts() {
   if (!isSupabaseConfigured) {
     throw new Error('ยังไม่ได้ตั้งค่าการเชื่อมต่อฐานข้อมูล (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)')
   }
-  const { data, error } = await supabase.from('products').select(PRODUCT_COLUMNS).order('name')
+  let { data, error } = await supabase.from('products').select(`${PRODUCT_COLUMNS}, category`).order('name')
+  if (['42703', 'PGRST204'].includes(error?.code)) {
+    // ฐานข้อมูลยังไม่ได้รัน schema.sql รุ่นที่มีคอลัมน์ category → ดึงแบบเดิม แล้วเดาประเภทจากชื่อ (categoryOf)
+    ;({ data, error } = await supabase.from('products').select(PRODUCT_COLUMNS).order('name'))
+  }
   if (error) {
     console.error(error)
     throw new Error('โหลดรายการสินค้าไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง')
