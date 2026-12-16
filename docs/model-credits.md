@@ -16,7 +16,8 @@
 | CH-001 | glb/ch-001.glb | Dining Chair 02 | Poly Haven | https://polyhaven.com/a/dining_chair_02 | CC0 | 564 KB |
 
 ขั้นตอนที่ใช้: ดาวน์โหลด glTF ความละเอียด 1k → แปลงเป็น .glb และบีบ texture เป็น WebP 1024px (ไม่ใช้ meshopt เพราะ model-viewer อ่านไม่ได้)
-รูปสินค้า (`thumbs/*.webp`, กว้าง 480px) คือภาพ render ของ Poly Haven
+รูปสินค้า (`thumbs/<sku>-studio.webp`, 800×600) ทีมเรนเดอร์เองจากโมเดลข้างบนด้วย three.js แบบภาพถ่ายสตูดิโอ (แสงสตูดิโอ เงาบนพื้น ฉากหลังเบจ)
+ด้วย `node scripts/render-studio-thumbs.mjs` จึงเป็นภาพเรนเดอร์ ไม่ใช่ภาพถ่ายสินค้าจริง (เดิมใช้ภาพ render ของ Poly Haven)
 
 ## คำสั่งบีบไฟล์
 
