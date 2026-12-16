@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
-import { removeFromModels, uploadToModels, validateGlb, validateImage } from '../../lib/uploads.js'
+import { MAX_GLB_BYTES, removeFromModels, uploadAt, uploadToModels, validateGlb, validateImage } from '../../lib/uploads.js'
+import { USDZ_CONTENT_TYPE, usdzPathFor } from '../../lib/usdz.js'
 import { dimsReady, initialTemplateValue } from '../../lib/templateCatalog.js'
 import { CATEGORIES, categoryLabel, guessCategory } from '../../lib/categories.js'
 
@@ -91,8 +92,22 @@ export default function ProductForm({ product, onSaved, onCancel }) {
         if (!imageFile) imageFile = assets.thumbnail // ไม่ได้เลือกรูปเอง → ใช้ภาพจากโมเดล
       }
       setSavingStep('กำลังอัปโหลด...')
-      if (modelFile) uploaded.push((row.model_path = await uploadToModels('glb', sku, modelFile)))
-      else if (!isNew && dropModel) row.model_path = null
+      if (modelFile) {
+        uploaded.push((row.model_path = await uploadToModels('glb', sku, modelFile)))
+        // ไฟล์ .usdz คู่กัน ให้ AR บน iPhone (Quick Look) เปิดได้ทันที ถ้าสร้างไม่สำเร็จก็ยังบันทึกสินค้าได้
+        setSavingStep('กำลังเตรียมไฟล์ AR สำหรับ iPhone...')
+        try {
+          const { glbToUsdz } = await import('../../lib/usdz.js')
+          const bytes = await glbToUsdz(await modelFile.arrayBuffer())
+          if (bytes.length <= MAX_GLB_BYTES) {
+            const blob = new Blob([bytes], { type: USDZ_CONTENT_TYPE })
+            uploaded.push(await uploadAt(usdzPathFor(row.model_path), blob, USDZ_CONTENT_TYPE))
+          }
+        } catch (err) {
+          console.warn('สร้างไฟล์ AR สำหรับ iPhone ไม่สำเร็จ', err)
+        }
+        setSavingStep('กำลังอัปโหลด...')
+      } else if (!isNew && dropModel) row.model_path = null
       if (imageFile) {
         uploaded.push((row.thumbnail_url = await uploadToModels('thumbs', sku, imageFile)))
         row.embedding = null // รูปเปลี่ยน: ต้องสร้างข้อมูล AI ค้นหาด้วยรูปใหม่
@@ -116,6 +131,7 @@ export default function ProductForm({ product, onSaved, onCancel }) {
       if (!isNew) {
         await removeFromModels([
           'model_path' in row && product.model_path !== row.model_path ? product.model_path : null,
+          'model_path' in row && product.model_path !== row.model_path ? usdzPathFor(product.model_path) : null,
           row.thumbnail_url && product.thumbnail_url !== row.thumbnail_url ? product.thumbnail_url : null,
         ])
       }
