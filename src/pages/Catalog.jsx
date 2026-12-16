@@ -17,6 +17,18 @@ export default function Catalog() {
   const [params, setParams] = useSearchParams()
   const category = CATEGORIES.some((c) => c.key === params.get('category')) ? params.get('category') : 'all'
   const sort = SORTS.some((x) => x.key === params.get('sort')) ? params.get('sort') : 'default'
+  const viewSku = params.get('view') // ?view=<sku> เปิดหน้าต่างดู 3D / AR ของสินค้าชิ้นนั้นทันที (ลิงก์สำหรับเปิดบนมือถือ)
+
+  useEffect(() => {
+    if (!viewSku || products.length === 0) return
+    const p = products.find((x) => x.sku === viewSku && x.model_path)
+    if (p) setViewing(p)
+  }, [viewSku, products])
+
+  function closeViewer() {
+    setViewing(null)
+    if (viewSku) setParam('view', null, null)
+  }
 
   function setParam(key, value, fallback) {
     const next = new URLSearchParams(params)
@@ -151,7 +163,7 @@ export default function Catalog() {
         </div>
       )}
 
-      {viewing && <ModelViewerDialog product={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <ModelViewerDialog product={viewing} onClose={closeViewer} />}
     </section>
   )
 }

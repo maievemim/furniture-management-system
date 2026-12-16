@@ -71,6 +71,24 @@ test('กดดูแบบ 3D แล้วโหลดโมเดล .glb ไ�
   // iPhone: ถ้ามีไฟล์ .usdz คู่กับโมเดล ต้องส่งให้ Quick Look ผ่าน ios-src
   const usdz = (await viewer.evaluate((el) => el.src)).replace('/glb/', '/usdz/').replace(/\.glb$/, '.usdz')
   if ((await page.request.head(usdz)).ok()) await expect(viewer).toHaveAttribute('ios-src', usdz)
+  // คอมพิวเตอร์เปิด AR ไม่ได้: ต้องบอกให้เปิดบนมือถือ พร้อมลิงก์ที่เปิดสินค้าชิ้นนี้ได้ทันที
+  await expect(dialog.getByTestId('ar-unavailable')).toContainText('ใช้ได้บนมือถือเท่านั้น')
+  await expect(dialog.getByTestId('ar-link')).toHaveValue(/\/catalog\?view=/)
   await dialog.getByRole('button', { name: 'ปิด' }).click()
   await expect(dialog).toBeHidden()
+})
+
+test('ลิงก์ /catalog?view=<sku> เปิดหน้าต่างดู 3D ของสินค้าชิ้นนั้น และปิดแล้วลิงก์กลับเป็นปกติ', async ({ page }) => {
+  test.skip(!hasBackend, 'ยังไม่ได้ตั้งค่า Supabase')
+  await page.goto('/catalog')
+  const card = page.getByTestId('product-card').filter({ has: page.getByTestId('view-3d') }).first()
+  const sku = (await card.locator('.sku').innerText()).trim()
+  const name = (await card.getByTestId('product-name').innerText()).trim()
+  await page.goto(`/catalog?view=${encodeURIComponent(sku)}`)
+  const dialog = page.getByTestId('model-dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('.viewer-title')).toHaveText(name)
+  await dialog.getByRole('button', { name: 'ปิด' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page).not.toHaveURL(/view=/)
 })

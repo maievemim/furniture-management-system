@@ -14,6 +14,25 @@ export default function ModelViewerDialog({ product, onClose }) {
   const [status, setStatus] = useState('loading') // loading | ready | error
   const [iosSrc, setIosSrc] = useState(null) // ไฟล์ .usdz ที่เตรียมไว้ (AR บน iPhone)
   const [arFailed, setArFailed] = useState(false)
+  const [arAvailable, setArAvailable] = useState(null) // false = อุปกรณ์นี้เปิด AR ไม่ได้ (เช่น คอมพิวเตอร์)
+  const [copied, setCopied] = useState(false)
+  const shareUrl = `${window.location.origin}/catalog?view=${encodeURIComponent(product.sku)}`
+
+  // model-viewer ซ่อนปุ่ม AR เองบนอุปกรณ์ที่ไม่รองรับ → บอกผู้ใช้ให้เปิดบนมือถือแทนการซ่อนเงียบ ๆ
+  useEffect(() => {
+    if (status !== 'ready') return
+    const t = setTimeout(() => setArAvailable(Boolean(viewerRef.current?.canActivateAR)), 300)
+    return () => clearTimeout(t)
+  }, [status, iosSrc])
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
 
   // มีไฟล์ .usdz คู่กับโมเดลไหม ถ้ามีให้ Quick Look ใช้ไฟล์นี้ (ไม่ต้องแปลงในมือถือตอนกดปุ่ม ซึ่งช้าและล้มบ่อย)
   useEffect(() => {
@@ -108,6 +127,20 @@ export default function ModelViewerDialog({ product, onClose }) {
           <p className="viewer-msg alert" role="alert">โหลดโมเดล 3D ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</p>
         )}
       </div>
+      {arAvailable === false && (
+        <div className="ar-note" data-testid="ar-unavailable">
+          <p>
+            <strong>ดูในห้องจริง (AR) ใช้ได้บนมือถือเท่านั้น</strong> เปิดลิงก์นี้ด้วย Chrome (Android) หรือ
+            Safari (iPhone) แล้วกดปุ่ม "ดูในห้องจริง (AR)"
+          </p>
+          <div className="share-row">
+            <input readOnly value={shareUrl} onFocus={(e) => e.target.select()} aria-label="ลิงก์สินค้าสำหรับเปิดบนมือถือ" data-testid="ar-link" />
+            <button type="button" className="btn btn-outline" onClick={copyLink}>
+              {copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}
+            </button>
+          </div>
+        </div>
+      )}
       <p className="muted viewer-hint">ลากเพื่อหมุน · ใช้สองนิ้วหรือล้อเมาส์เพื่อซูมกล้อง</p>
     </dialog>
   )

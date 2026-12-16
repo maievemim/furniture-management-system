@@ -427,6 +427,13 @@ fieldset.survey-section legend { padding: 0; float: left; width: 100%; }
 }
 .ar-btn { position: absolute; right: 12px; bottom: 12px; }
 .viewer-hint { margin: 0; padding: 0.7rem 1.1rem 1rem; font-size: 1rem; }
+.ar-note { margin: 0.8rem 1.1rem 0; padding: 0.8rem 1rem; border-radius: 12px; background: var(--accent-soft); font-size: 1rem; }
+.ar-note p { margin: 0 0 0.6rem; }
+.ar-note .share-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.ar-note .share-row input {
+  flex: 1 1 220px; min-width: 0; font: inherit; padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--text);
+}
 
 /* ---------- จอเล็ก ---------- */
 @media (max-width: 860px) {
