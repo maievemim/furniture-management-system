@@ -12,6 +12,7 @@ export default function ProductCard({ product: p, onView, similarity }) {
   const setStoreProducts = useRoomStore((s) => s.setProducts)
   const addItem = useRoomStore((s) => s.addItem)
   const addToCart = useCartStore((s) => s.add)
+  const inCart = useCartStore((s) => s.items.some((i) => i.productId === p.id))
   const [added, setAdded] = useState(false)
 
   function placeInRoom() {
@@ -20,15 +21,25 @@ export default function ProductCard({ product: p, onView, similarity }) {
     navigate('/planner')
   }
 
+  // ซื้อเลย: ใส่ตะกร้า (ถ้ายังไม่มี) แล้วไปหน้าที่อยู่จัดส่ง/ชำระเงินทันที
+  function buyNow() {
+    if (!inCart) addToCart(p.id)
+    navigate('/checkout')
+  }
+
   return (
     <li className="card" data-testid="product-card">
       <div className="thumb">
         {p.thumbnail_url ? (
           <img src={publicModelUrl(p.thumbnail_url)} alt={p.name} loading="lazy" />
         ) : (
-          <span className="muted small">ยังไม่มีรูปสินค้า</span>
+          <span className="muted">ยังไม่มีรูปสินค้า</span>
         )}
-        {!p.model_path && <span className="thumb-tag" data-testid="no-model-tag">ยังไม่มีโมเดล 3D</span>}
+        {p.model_path ? (
+          <span className="thumb-tag thumb-tag-3d">3D · AR</span>
+        ) : (
+          <span className="thumb-tag" data-testid="no-model-tag">ยังไม่มีโมเดล 3D</span>
+        )}
         {similarity !== undefined && (
           <span className="thumb-tag thumb-tag-match" data-testid="similarity">
             คล้าย {Math.round(Math.max(0, similarity) * 100)}%
@@ -38,29 +49,34 @@ export default function ProductCard({ product: p, onView, similarity }) {
       <div className="card-body">
         <span className="sku">{p.sku}</span>
         <h2 className="name" data-testid="product-name">{p.name}</h2>
-        <p className="dims">ขนาด (ก×ล×ส) {formatDimensions(p)}</p>
+        <p className="dims">ก×ล×ส {formatDimensions(p)}</p>
         <p className="price" data-testid="product-price">{formatBaht(p.price)}</p>
-        <div className={`card-actions${p.model_path ? '' : ' card-actions-single'}`}>
+        <div className="card-actions">
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              addToCart(p.id)
+              setAdded(true)
+            }}
+            data-testid="add-to-cart"
+          >
+            {added ? 'ใส่แล้ว ✓' : 'ใส่ตะกร้า'}
+          </button>
+          <button type="button" className="btn" onClick={buyNow} data-testid="buy-now">
+            ซื้อเลย
+          </button>
+        </div>
+        <div className="card-links">
           {p.model_path && (
-            <button type="button" className="btn btn-outline" onClick={() => onView(p)} data-testid="view-3d">
+            <button type="button" className="link-quiet" onClick={() => onView(p)} data-testid="view-3d">
               ดู 3D / AR
             </button>
           )}
-          <button type="button" className="btn" onClick={placeInRoom} data-testid="place-in-room">
-            วางในห้อง
+          <button type="button" className="link-quiet" onClick={placeInRoom} data-testid="place-in-room">
+            วางในห้อง →
           </button>
         </div>
-        <button
-          type="button"
-          className="btn btn-outline card-cart"
-          onClick={() => {
-            addToCart(p.id)
-            setAdded(true)
-          }}
-          data-testid="add-to-cart"
-        >
-          {added ? 'ใส่แล้ว ✓' : 'ใส่ตะกร้า'}
-        </button>
       </div>
     </li>
   )

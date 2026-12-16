@@ -642,3 +642,120 @@ fieldset.survey-section legend { padding: 0; float: left; width: 100%; }
   .survey-demo, .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   a { color: inherit; text-decoration: none; }
 }
+
+/* =========================================================
+   แคตตาล็อกแบบพรีเมียม (16 ธ.ค. 2569): หัวหน้าแบบภาพ, การ์ดเรียบหรู, ปุ่มซื้อเลย
+   ========================================================= */
+.catalog-hero {
+  position: relative; overflow: hidden; border-radius: var(--radius-lg); margin-bottom: 1.25rem;
+  padding: clamp(1.75rem, 5vw, 3.25rem) clamp(1.25rem, 4vw, 3rem);
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem;
+  color: #fbf8f3; isolation: isolate;
+  background: #2b2520 url('/home/hero-room.jpg') center 60% / cover no-repeat;
+}
+.catalog-hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(100deg, rgb(30 24 19 / 0.86) 0%, rgb(30 24 19 / 0.62) 55%, rgb(30 24 19 / 0.35) 100%);
+}
+.catalog-hero-text { max-width: 36rem; }
+.catalog-hero-eyebrow { margin: 0 0 0.4rem; font-size: 1rem; letter-spacing: 0.12em; color: #e3c9a3; }
+.catalog-hero h1 {
+  margin: 0 0 0.5rem; font-family: var(--font-display); font-weight: 600; line-height: 1.15;
+  font-size: clamp(2rem, 4.6vw, 3rem); color: #fffaf2;
+}
+.catalog-hero-lead { margin: 0; font-size: 1.05rem; color: rgb(251 248 243 / 0.85); }
+.catalog-hero-search { display: flex; flex-direction: column; gap: 0.5rem; flex: 1 1 260px; max-width: 360px; }
+.catalog-hero .search { max-width: none; background: rgb(255 253 249 / 0.96); border-color: transparent; }
+.catalog-hero-link { color: #e3c9a3; text-decoration: none; font-size: 1rem; align-self: flex-end; }
+.catalog-hero-link:hover { text-decoration: underline; }
+
+.catalog-perks {
+  list-style: none; margin: 0 0 2rem; padding: 0; display: grid; gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.catalog-perks li {
+  display: flex; flex-direction: column; gap: 0.1rem; padding: 0.85rem 1rem;
+  border-top: 1px solid var(--gold); background: linear-gradient(var(--surface), transparent);
+}
+.catalog-perks strong { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
+.catalog-perks span { color: var(--muted); font-size: 1rem; }
+
+.catalog-tools { padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
+.catalog-tools .chip { background: transparent; }
+.catalog-tools .chip.is-on { background: var(--ink); }
+.catalog-group + .catalog-group { margin-top: 3rem; }
+.catalog-group-title {
+  display: flex; align-items: center; gap: 1rem; margin: 0 0 1.25rem;
+  font-family: var(--font-display); font-weight: 600; font-size: clamp(1.4rem, 2.6vw, 1.75rem);
+}
+.catalog-group-title::after { content: ''; flex: 1; height: 1px; background: var(--border); order: 1; }
+.catalog-group-count {
+  order: 2; font-family: var(--font-body); font-weight: 400; font-size: 1rem; color: var(--muted); white-space: nowrap;
+}
+
+/* การ์ดสินค้า */
+.grid { gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.card {
+  border-radius: 20px; box-shadow: none; border: 1px solid var(--border);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
+}
+.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); border-color: transparent; }
+.thumb { aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 42%, #f8f3ec 0%, #ece3d6 78%); }
+.thumb img { padding: 1.25rem; transition: transform 0.45s ease; }
+.card:hover .thumb img { transform: scale(1.06); }
+.thumb-tag { background: rgb(255 253 249 / 0.92); color: var(--text); backdrop-filter: blur(4px); }
+.thumb-tag-3d { left: auto; right: 10px; letter-spacing: 0.06em; color: var(--accent); }
+.card-body { padding: 1.1rem 1.15rem 1.15rem; gap: 0.15rem; }
+.sku { letter-spacing: 0.1em; text-transform: uppercase; }
+.name { font-size: 1.2rem; font-weight: 600; line-height: 1.35; margin: 0.15rem 0 0.2rem; }
+.dims { margin: 0; }
+.price {
+  margin: 0.65rem 0 1rem; font-family: var(--font-display); font-weight: 600;
+  font-size: 1.45rem; color: var(--accent); letter-spacing: 0.01em;
+}
+.card-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.card-actions .btn { padding: 0.6rem 0.4rem; font-size: 1rem; }
+.card-links {
+  display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.8rem;
+  padding-top: 0.7rem; border-top: 1px solid var(--border);
+}
+.link-quiet {
+  font: inherit; font-size: 1rem; background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--muted); text-decoration: none; transition: color 0.15s;
+}
+.link-quiet:hover { color: var(--accent); text-decoration: underline; }
+.card-links .link-quiet:only-child { margin-left: auto; }
+
+@media (max-width: 760px) {
+  .catalog-perks { grid-template-columns: 1fr; gap: 0.25rem; margin-bottom: 1.5rem; }
+  .catalog-perks li { padding: 0.6rem 0.25rem; background: none; }
+}
+@media (max-width: 480px) {
+  .catalog-hero { border-radius: var(--radius); }
+  .catalog-hero-search { max-width: none; }
+  .grid { gap: 0.75rem; grid-template-columns: 1fr 1fr; }
+  .card { border-radius: 14px; }
+  .card-body { padding: 0.8rem 0.75rem 0.85rem; }
+  .name { font-size: 1.05rem; }
+  .price { font-size: 1.2rem; margin: 0.4rem 0 0.7rem; }
+  .card-actions { grid-template-columns: 1fr; gap: 0.4rem; }
+  .card-links { flex-direction: column; gap: 0.35rem; align-items: flex-start; }
+  .card-links .link-quiet:only-child { margin-left: 0; }
+}
+.catalog-hero .search { flex: none; }
+/* รูปสินค้าเป็นภาพสตูดิโอที่มีฉากหลังในตัว → ให้เต็มกรอบ ไม่เว้นขอบ */
+.thumb { aspect-ratio: 4 / 3; background: #efe7dc; }
+.thumb img { object-fit: cover; padding: 0; }
+
+/* แถบซื้อทั้งห้อง ใต้สรุปราคารวม (หน้าจัดห้อง 3D / ห้องที่แชร์) */
+.bom-buy {
+  margin-top: 1rem; padding: 1rem 1.1rem; border-radius: var(--radius); background: var(--ink); color: var(--ink-text);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem;
+}
+.bom-buy-total { display: flex; flex-direction: column; }
+.bom-buy-total .muted { color: rgb(251 248 243 / 0.75); }
+.bom-buy-total strong { font-family: var(--font-display); font-size: 1.6rem; color: #e3c9a3; }
+.bom-buy-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bom-buy .btn { background: var(--ink-text); color: var(--ink); }
+.bom-buy .btn-outline { background: transparent; color: var(--ink-text); border-color: rgb(251 248 243 / 0.6); }
+@media (max-width: 480px) { .bom-buy-actions, .bom-buy-actions .btn { width: 100%; } }

@@ -50,16 +50,19 @@ create index if not exists room_items_product_id_idx on public.room_items(produc
 alter table public.products add column if not exists category text not null default 'other';
 do $$
 begin
-  if not exists (select 1 from pg_constraint where conname = 'products_category_check') then
-    alter table public.products add constraint products_category_check
-      check (category in ('table', 'chair', 'bed', 'storage', 'other'));
-  end if;
-end $$;
--- สินค้าที่ยังไม่มีประเภท เดาจากชื่อ (ลำดับเดียวกับ guessCategory: เตียง → โต๊ะ → เก้าอี้ → ตู้/ชั้นวาง)
+  -- สร้างใหม่ทุกครั้ง เพื่อให้รายการประเภทตรงกับ src/lib/categories.js (เพิ่ม 'sofa' 16 ธ.ค. 2569)
+  alter table public.products drop constraint if exists products_category_check;
+  alter table public.products add constraint products_category_check
+    check (category in ('table', 'chair', 'sofa', 'bed', 'storage', 'other'));
+end $;
+-- แยกโซฟาออกจากหมวดเก้าอี้ (เดิมรวมกันเป็น "เก้าอี้และโซฟา")
+update public.products set category = 'sofa' where category = 'chair' and name ~ 'โซฟา';
+-- สินค้าที่ยังไม่มีประเภท เดาจากชื่อ (ลำดับเดียวกับ guessCategory: เตียง → โต๊ะ → โซฟา → เก้าอี้ → ตู้/ชั้นวาง)
 update public.products set category = case
     when name ~ 'เตียง' then 'bed'
     when name ~ 'โต๊ะ' then 'table'
-    when name ~ '(เก้าอี้|สตูล|โซฟา|อาร์มแชร์|ออตโตมัน|ม้านั่ง)' then 'chair'
+    when name ~ 'โซฟา' then 'sofa'
+    when name ~ '(เก้าอี้|สตูล|อาร์มแชร์|ออตโตมัน|ม้านั่ง)' then 'chair'
     when name ~ '(ตู้|ชั้น|ลิ้นชัก)' then 'storage'
     else 'other'
   end

@@ -13,7 +13,7 @@ test('เดาประเภทจากชื่อสินค้า (โต
   expect(guessCategory('เตียงบุผ้า 5 ฟุต')).toBe('bed')
   expect(guessCategory('โต๊ะข้างไม้โอ๊ค 2 ชั้น')).toBe('table')
   expect(guessCategory('สตูลออตโตมันหนัง')).toBe('chair')
-  expect(guessCategory('โซฟาหนังดึงกระดุม 2 ที่นั่ง')).toBe('chair')
+  expect(guessCategory('โซฟาหนังดึงกระดุม 2 ที่นั่ง')).toBe('sofa')
   expect(guessCategory('ชั้นวางของพร้อมลิ้นชัก 4 ช่อง')).toBe('storage')
   expect(guessCategory('ตู้วางทีวี')).toBe('storage')
   expect(guessCategory('โคมไฟตั้งพื้น')).toBe('other')

@@ -2,7 +2,8 @@
 // เรียงตามลำดับที่แสดงในหน้าแคตตาล็อก
 export const CATEGORIES = [
   { key: 'table', label: 'โต๊ะ' },
-  { key: 'chair', label: 'เก้าอี้และโซฟา' },
+  { key: 'chair', label: 'เก้าอี้และสตูล' },
+  { key: 'sofa', label: 'โซฟา' },
   { key: 'bed', label: 'เตียง' },
   { key: 'storage', label: 'ตู้และชั้นวาง' },
   { key: 'other', label: 'อื่น ๆ' },
@@ -15,7 +16,8 @@ export const categoryLabel = (key) => CATEGORIES.find((c) => c.key === key)?.lab
 const RULES = [
   ['bed', /เตียง/],
   ['table', /โต๊ะ/],
-  ['chair', /เก้าอี้|สตูล|โซฟา|อาร์มแชร์|ออตโตมัน|ม้านั่ง/],
+  ['sofa', /โซฟา/],
+  ['chair', /เก้าอี้|สตูล|อาร์มแชร์|ออตโตมัน|ม้านั่ง/],
   ['storage', /ตู้|ชั้น|ลิ้นชัก/],
 ]
 export function guessCategory(name = '') {
@@ -23,7 +25,11 @@ export function guessCategory(name = '') {
 }
 
 // ประเภทของสินค้า 1 ชิ้น (ฐานข้อมูลที่ยังไม่มีคอลัมน์ category จะเดาจากชื่อ)
-export const categoryOf = (p) => p.category ?? guessCategory(p.name)
+// โซฟาเคยอยู่หมวด 'chair' (ก่อนแยกหมวด 16 ธ.ค.) ถ้าฐานข้อมูลยังไม่ได้รัน schema.sql ล่าสุด ให้ย้ายตามชื่อ
+export const categoryOf = (p) => {
+  const c = p.category ?? guessCategory(p.name)
+  return c === 'chair' && guessCategory(p.name) === 'sofa' ? 'sofa' : c
+}
 
 // ตัวเลือกการเรียงในหน้าแคตตาล็อก
 export const SORTS = [
