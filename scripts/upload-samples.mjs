@@ -1,4 +1,5 @@
 // อัปโหลดโมเดลและรูปตัวอย่างใน assets/samples/ ขึ้น bucket "models" แล้วอัปเดตตาราง products
+// ข้อมูล AI ค้นหาด้วยรูป (embedding) จะถูกล้าง ให้เปิดหน้าจัดการสินค้าในแอดมินเพื่อสร้างใหม่
 // วิธีรัน:  node --env-file=.env.local scripts/upload-samples.mjs
 // ต้องมีใน .env.local: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, ADMIN_EMAIL, ADMIN_PASSWORD
 // (ADMIN_* ไม่มี VITE_ นำหน้า จึงไม่ถูกฝังลงในหน้าเว็บ)
@@ -42,12 +43,16 @@ for (const p of products) {
   if (size > MAX_GLB_BYTES) throw new Error(`${glb} ใหญ่เกิน 5 MB`)
 
   await upload(glb, `glb/${key}.glb`, 'model/gltf-binary')
-  await upload(`assets/samples/${key}.webp`, `thumbs/${key}.webp`, 'image/webp')
+  // รูปสินค้าแบบภาพถ่ายสตูดิโอ (สร้างด้วย scripts/render-studio-thumbs.mjs) ใช้ชื่อใหม่เพื่อไม่ให้ติดแคชรูปเก่า
+  const thumb = `thumbs/${key}-studio.webp`
+  await upload(`assets/samples/${key}.webp`, thumb, 'image/webp')
 
   const { error } = await supabase
     .from('products')
-    .upsert({ ...p, model_path: `glb/${key}.glb`, thumbnail_url: `thumbs/${key}.webp` }, { onConflict: 'sku' })
+    .upsert({ ...p, model_path: `glb/${key}.glb`, thumbnail_url: thumb, embedding: null }, { onConflict: 'sku' })
   if (error) throw new Error(`บันทึก ${p.sku} ไม่สำเร็จ: ${error.message}`)
+  // รูปเดิม (ภาพ render ของ Poly Haven) ไม่ใช้แล้ว
+  await supabase.storage.from('models').remove([`thumbs/${key}.webp`])
   console.log(`✓ ${p.sku} ${p.name} (${(size / 1024).toFixed(0)} KB)`)
 }
 
