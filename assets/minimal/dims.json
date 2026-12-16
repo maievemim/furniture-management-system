@@ -1,0 +1,87 @@
+{
+  "TB-101": {
+    "width_cm": 55,
+    "depth_cm": 45,
+    "height_cm": 55.1
+  },
+  "TB-102": {
+    "width_cm": 130.1,
+    "depth_cm": 130.1,
+    "height_cm": 49.1
+  },
+  "TB-103": {
+    "width_cm": 119.9,
+    "depth_cm": 120,
+    "height_cm": 36.9
+  },
+  "TB-104": {
+    "width_cm": 113.4,
+    "depth_cm": 70.6,
+    "height_cm": 80
+  },
+  "TB-105": {
+    "width_cm": 91.6,
+    "depth_cm": 44,
+    "height_cm": 53.3
+  },
+  "BD-101": {
+    "width_cm": 173.4,
+    "depth_cm": 213.2,
+    "height_cm": 105
+  },
+  "BD-102": {
+    "width_cm": 203.3,
+    "depth_cm": 213.2,
+    "height_cm": 110
+  },
+  "BD-103": {
+    "width_cm": 128.3,
+    "depth_cm": 208,
+    "height_cm": 95
+  },
+  "CB-101": {
+    "width_cm": 244,
+    "depth_cm": 52,
+    "height_cm": 68
+  },
+  "CB-102": {
+    "width_cm": 107.8,
+    "depth_cm": 37.2,
+    "height_cm": 155.6
+  },
+  "SH-101": {
+    "width_cm": 59.3,
+    "depth_cm": 50.2,
+    "height_cm": 214.2
+  },
+  "SH-102": {
+    "width_cm": 235.1,
+    "depth_cm": 72.1,
+    "height_cm": 231.2
+  },
+  "CH-101": {
+    "width_cm": 82,
+    "depth_cm": 98.7,
+    "height_cm": 102.3
+  },
+  "CH-102": {
+    "width_cm": 100.9,
+    "depth_cm": 119,
+    "height_cm": 116.9
+  },
+  "CH-103": {
+    "width_cm": 43.2,
+    "depth_cm": 54,
+    "height_cm": 95.6
+  },
+  "CH-104": {
+    "width_cm": 44.8,
+    "depth_cm": 47.3,
+    "height_cm": 45.8
+  },
+  "CH-105": {
+    "width_cm": 88.5,
+    "depth_cm": 62.1,
+    "height_cm": 62.4
+  }
+}

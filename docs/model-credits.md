@@ -46,3 +46,39 @@ npx @gltf-transform/cli optimize input.gltf output.glb --compress false --textur
 | SKU | ชื่อ | ขนาด ก×ล×ส (ซม.) | ที่มา |
 | --- | --- | --- | --- |
 | 1234 | โต๊ะทานข้าว | 150 × 70 × 75 | รูปถ่ายโดยบริษัท เรืองศิลป์เฟอร์นิแลนด์ จำกัด (`โต๊ะอเนกประสงค์สีขาวขนาด 150 x 70 x 75 cm.png`) ใช้ในโครงงานนี้ได้ |
+
+## สินค้าชุดมินิมอล/โมเดิร์น (`assets/minimal/`)
+
+รายการอยู่ใน `scripts/minimal-products.mjs` 17 ชิ้น **ชื่อและราคาเป็นข้อมูลตัวอย่าง ไม่ใช่สินค้าจริงของร้าน**
+ขนาดในฐานข้อมูลวัดจากโมเดลจริง (`assets/minimal/dims.json`) รูปสินค้า (`thumbs/<sku>-<hash>.webp`) เป็นภาพเรนเดอร์แบบสตูดิโอ ไม่ใช่ภาพถ่าย
+
+### โมเดลจาก Poly Haven (CC0)
+
+| SKU | โมเดลต้นฉบับ | ลิงก์ | หมายเหตุ |
+| --- | --- | --- | --- |
+| TB-101 | Side Table 01 | https://polyhaven.com/a/side_table_01 | |
+| TB-102 | Coffee Table Round 01 | https://polyhaven.com/a/coffee_table_round_01 | |
+| TB-103 | Modern Coffee Table 02 | https://polyhaven.com/a/modern_coffee_table_02 | |
+| TB-104 | Wooden Table 02 | https://polyhaven.com/a/wooden_table_02 | |
+| TB-105 | Small Wooden Table 01 | https://polyhaven.com/a/small_wooden_table_01 | |
+| CB-101 | Modern Wooden Cabinet | https://polyhaven.com/a/modern_wooden_cabinet | |
+| CB-102 | Wooden Display Shelves 01 | https://polyhaven.com/a/wooden_display_shelves_01 | หมุน -90° ให้ด้านหน้าหัน +Z |
+| SH-101 | Steel Frame Shelves 02 | https://polyhaven.com/a/steel_frame_shelves_02 | |
+| SH-102 | Steel Frame Shelves 03 | https://polyhaven.com/a/steel_frame_shelves_03 | |
+| CH-101 | Modern Arm Chair 01 | https://polyhaven.com/a/modern_arm_chair_01 | |
+| CH-102 | Mid Century Lounge Chair | https://polyhaven.com/a/mid_century_lounge_chair | |
+| CH-103 | Painted Wooden Chair 01 | https://polyhaven.com/a/painted_wooden_chair_01 | |
+| CH-104 | Metal Stool 02 | https://polyhaven.com/a/metal_stool_02 | |
+| CH-105 | Ottoman 01 | https://polyhaven.com/a/Ottoman_01 | |
+
+ไม่ใช้ Steel Frame Shelves 01 เพราะสเกลในไฟล์ผิด (สูง 21 ม.)
+
+### เตียงที่ทีมสร้างเอง
+
+BD-101, BD-102, BD-103 ปั้นด้วย three.js ใน `scripts/studio/realisticBeds.js` (หัวเตียงบุผ้าแบบร่อง ที่นอน ผ้านวม ผ้าคลุม หมอน) เพราะ Poly Haven ไม่มีเตียงสไตล์มินิมอล ลายผ้าและลายไม้สร้างด้วยโค้ด ไม่มีไฟล์จากแหล่งภายนอก
+
+### ขั้นตอนสร้าง
+
+1. `node scripts/generate-minimal-products.mjs` ดาวน์โหลด/ปั้นโมเดล → บีบด้วย gltf-transform (WebP, ไม่ใช้ meshopt) → วัดขนาด (ต้องต่ออินเทอร์เน็ต)
+2. `node scripts/render-studio-thumbs.mjs --dir assets/minimal` สร้างรูปสินค้า
+3. `node --env-file=.env.local scripts/upload-minimal-products.mjs` อัปโหลด (ชื่อไฟล์มี hash กันแคช) และเพิ่ม/อัปเดตตาราง `products`
