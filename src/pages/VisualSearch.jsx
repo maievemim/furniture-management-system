@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { searchByEmbedding } from '../lib/products.js'
+import { categoryLabel } from '../lib/categories.js'
+import { decideMatch } from '../lib/visualMatch.js'
+import CATEGORY_EMBEDDINGS from '../lib/categoryEmbeddings.json'
 import ModelViewerDialog from '../components/ModelViewerDialog.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 
 const MAX_SEARCH_IMAGE = 10 * 1024 * 1024 // รูปที่ใช้ค้นหาไม่ถูกอัปโหลดขึ้นเซิร์ฟเวอร์ จึงยอมให้ใหญ่กว่ารูปสินค้า
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-// เกณฑ์ "คล้าย" (cosine similarity ของ CLIP) วัดจากการทดสอบจริง:
-// รูปชิ้นเดียวกับสินค้าได้ ~0.72–0.84 ส่วนสินค้าคนละประเภทได้ ~0.45–0.58
-const MIN_SIMILARITY = 0.62
-const MAX_GAP_FROM_BEST = 0.1 // ต่ำกว่าอันดับ 1 เกินนี้ ถือว่าไม่ใช่ของแบบเดียวกัน
-
-// แยกผลเป็น "คล้ายจริง" กับ "สินค้าอื่นที่อาจสนใจ" (ผลเรียงจากคล้ายมากไปน้อยอยู่แล้ว)
-function splitMatches(results) {
-  const best = results[0]?.similarity ?? 0
-  const isMatch = (p) => p.similarity >= MIN_SIMILARITY && p.similarity >= best - MAX_GAP_FROM_BEST
-  return { matches: results.filter(isMatch), others: results.filter((p) => !isMatch(p)) }
-}
+// เทียบกับสินค้าทุกชิ้นที่มีข้อมูล AI (ร้านมีไม่กี่สิบชิ้น) เพื่อหาประเภทและชิ้นที่คล้ายที่สุด
+const SEARCH_ALL = 200
 
 // test ตั้ง window.__searchStallMs ให้สั้นลงได้ (จำลองอาการค้างโดยไม่ต้องรอ 60 วินาที)
 const stallMs = () => window.__searchStallMs ?? 60_000
@@ -27,7 +22,7 @@ export default function VisualSearch() {
   const [ai, setAi] = useState({ status: 'loading', pct: 0 }) // loading | ready | error
   const [preview, setPreview] = useState(null)
   const [status, setStatus] = useState('idle') // idle | searching | done | error
-  const [results, setResults] = useState([])
+  const [result, setResult] = useState(null) // ผลจาก decideMatch
   const [error, setError] = useState('')
   const [viewing, setViewing] = useState(null)
   const cameraRef = useRef(null)
@@ -88,7 +83,7 @@ export default function VisualSearch() {
       return
     }
     setPreview(URL.createObjectURL(file))
-    setResults([])
+    setResult(null)
     setError('')
     setStatus('searching')
     lastActivityRef.current = Date.now()
@@ -103,9 +98,9 @@ export default function VisualSearch() {
         throw new Error('อ่านรูปนี้ไม่ได้ กรุณาลองรูปอื่น (รองรับ .jpg, .png, .webp)')
       }
       lastActivityRef.current = Date.now()
-      const list = await searchByEmbedding(vec, 6)
+      const list = await searchByEmbedding(vec, SEARCH_ALL)
       if (id !== searchIdRef.current) return // หมดเวลาหรือมีการค้นหาใหม่แล้ว
-      setResults(list)
+      setResult(decideMatch(vec, list, CATEGORY_EMBEDDINGS))
       setStatus('done')
     } catch (err2) {
       if (id !== searchIdRef.current) return
@@ -115,7 +110,6 @@ export default function VisualSearch() {
   }
 
   const busy = status === 'searching'
-  const { matches, others } = splitMatches(results)
 
   return (
     <section className="vsearch">
@@ -182,26 +176,27 @@ export default function VisualSearch() {
 
       {status === 'done' && (
         <div className="vsearch-results">
-          <h2 className="section-title">สินค้าที่คล้ายที่สุด</h2>
-          {matches.length === 0 ? (
-            <p className="muted" data-testid="search-empty">
-              ไม่พบสินค้าที่คล้ายกับรูปนี้ในร้าน ลองถ่ายให้เห็นเฟอร์นิเจอร์ชิ้นเดียวชัดๆ หรือดูสินค้าอื่นด้านล่าง
+          {!result?.furniture ? (
+            <p className="muted panel" data-testid="search-empty">
+              ไม่พบเฟอร์นิเจอร์ในรูปนี้ ลองถ่ายให้เห็นเฟอร์นิเจอร์ชิ้นเดียวชัด ๆ เต็มกรอบ แล้วค้นหาอีกครั้ง
+            </p>
+          ) : !result.best ? (
+            <p className="muted panel" data-testid="search-empty">
+              ร้านยังไม่มีสินค้าที่คล้ายกับรูปนี้ ลองดูสินค้าทั้งหมดใน<Link to="/catalog">แคตตาล็อก</Link>
             </p>
           ) : (
-            <ul className="grid" data-testid="search-results">
-              {matches.map((p) => (
-                <ProductCard key={p.id} product={p} onView={setViewing} similarity={p.similarity} />
-              ))}
-            </ul>
-          )}
-          {others.length > 0 && (
             <>
-              <h2 className="section-title vsearch-others-title">สินค้าอื่นที่อาจสนใจ</h2>
-              <ul className="grid" data-testid="search-others">
-                {others.map((p) => (
-                  <ProductCard key={p.id} product={p} onView={setViewing} similarity={p.similarity} />
-                ))}
+              <div className="vsearch-verdict" data-testid="search-category">
+                <span className="vsearch-verdict-label">AI ตรวจพบ</span>
+                <strong>{categoryLabel(result.category)}</strong>
+              </div>
+              <h2 className="section-title">สินค้าที่คล้ายที่สุดในร้าน</h2>
+              <ul className="grid vsearch-best" data-testid="search-results">
+                <ProductCard product={result.best} onView={setViewing} similarity={result.best.similarity} />
               </ul>
+              <Link to={`/catalog?category=${result.category}`} className="link-quiet vsearch-more" data-testid="search-more">
+                ดู{categoryLabel(result.category)}ทั้งหมดในร้าน →
+              </Link>
             </>
           )}
         </div>

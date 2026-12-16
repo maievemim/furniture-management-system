@@ -76,24 +76,32 @@ export default function Catalog() {
 
   return (
     <section className="catalog">
-      <div className="page-head">
-        <div className="page-intro">
-          <p className="eyebrow">สินค้าของร้าน</p>
+      <header className="catalog-hero">
+        <div className="catalog-hero-text">
+          <p className="catalog-hero-eyebrow">คอลเลกชันของร้าน</p>
           <h1>แคตตาล็อกสินค้า</h1>
-          <p className="muted">
-            ทุกชิ้นแสดงขนาดจริง กด "ดู 3D / AR" เพื่อส่องในห้องของคุณ หรือ{' '}
-            <Link to="/search">ค้นหาด้วยรูปภาพ</Link>
+          <p className="catalog-hero-lead">
+            เฟอร์นิเจอร์คัดสรรสำหรับทุกห้อง แสดงขนาดจริงทุกชิ้น ลองวางในห้องของคุณก่อนตัดสินใจ
           </p>
         </div>
-        <input
-          type="search"
-          className="search"
-          placeholder="ค้นหาชื่อหรือรหัสสินค้า"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          data-testid="catalog-search"
-        />
-      </div>
+        <div className="catalog-hero-search">
+          <input
+            type="search"
+            className="search"
+            placeholder="ค้นหาชื่อหรือรหัสสินค้า"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="ค้นหาชื่อหรือรหัสสินค้า"
+            data-testid="catalog-search"
+          />
+          <Link to="/search" className="catalog-hero-link">หรือค้นหาด้วยรูปภาพ →</Link>
+        </div>
+      </header>
+      <ul className="catalog-perks" aria-label="จุดเด่น">
+        <li><strong>ขนาดจริงทุกชิ้น</strong><span>วัดจากสินค้าจริง ไม่ต้องเดา</span></li>
+        <li><strong>ดูในห้องจริงด้วย AR</strong><span>ส่องผ่านกล้องมือถือ ไม่ต้องติดตั้งแอป</span></li>
+        <li><strong>จัดห้อง 3D ก่อนซื้อ</strong><span>ลองวางทั้งห้อง แล้วซื้อทุกชิ้นได้ในครั้งเดียว</span></li>
+      </ul>
 
       {status === 'ready' && products.length > 0 && (
         <div className="catalog-tools">
@@ -151,7 +159,7 @@ export default function Catalog() {
           {groups.map((g) => (
             <section key={g.key} className="catalog-group" data-testid="category-section" data-category={g.key}>
               <h2 className="catalog-group-title">
-                {g.label} <span className="muted">{g.items.length} รายการ</span>
+                <span>{g.label}</span> <span className="catalog-group-count">{g.items.length} รายการ</span>
               </h2>
               <ul className="grid">
                 {g.items.map((p) => (

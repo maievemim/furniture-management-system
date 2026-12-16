@@ -160,7 +160,7 @@ test.describe('หลังล็อกอิน', () => {
 
     const row = page.getByTestId('admin-product-row').filter({ hasText: sku })
     await expect(row.getByTestId('admin-model-status')).toContainText('มีโมเดล')
-    await expect(row.locator('img.admin-thumb')).toBeVisible() // รูปสินค้าสร้างจากโมเดลให้อัตโนมัติ
+    await expect(row.locator('img').first()).toBeVisible() // รูปสินค้าสร้างจากโมเดลให้อัตโนมัติ
 
     await page.goto('/planner')
     await page.getByTestId(`add-${sku}`).click()

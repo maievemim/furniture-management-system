@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useCartStore } from '../../store/cartStore.js'
 import { computeBom, useRoomStore } from '../../store/roomStore.js'
 import { formatBaht } from '../../lib/format.js'
@@ -10,12 +10,23 @@ export default function Bom() {
   const products = useRoomStore((s) => s.products)
   const bom = useMemo(() => computeBom(items, products), [items, products])
   const addToCart = useCartStore((s) => s.add)
+  const cartItems = useCartStore((s) => s.items)
   const [added, setAdded] = useState(false)
+  const navigate = useNavigate()
 
   // ใส่เฟอร์นิเจอร์ทุกชิ้นในห้องลงตะกร้า (จำนวนตามที่วางในห้อง)
   function addAll() {
     for (const r of bom.rows) addToCart(r.id, r.qty)
     setAdded(true)
+  }
+
+  // ซื้อทั้งหมดเลย: เติมตะกร้าให้มีอย่างน้อยเท่าจำนวนในห้อง (กดใส่ตะกร้าไปแล้วก็ไม่ซ้ำ) แล้วไปหน้าสั่งซื้อ
+  function buyAll() {
+    for (const r of bom.rows) {
+      const inCart = cartItems.find((i) => i.productId === r.id)?.qty ?? 0
+      if (r.qty > inCart) addToCart(r.id, r.qty - inCart)
+    }
+    navigate('/checkout')
   }
 
   return (
@@ -55,13 +66,23 @@ export default function Bom() {
               </tr>
             </tfoot>
           </table>
-          <div className="btn-row bom-actions">
-            <button type="button" className="btn btn-outline" onClick={addAll} data-testid="bom-add-cart">
-              ใส่ทุกชิ้นลงตะกร้า
-            </button>
-            {added && (
-              <Link to="/cart" className="btn" data-testid="bom-go-cart">ไปที่ตะกร้า</Link>
-            )}
+          <div className="bom-buy" data-testid="bom-buy">
+            <div className="bom-buy-total">
+              <span className="muted">ชอบห้องนี้? ซื้อเฟอร์นิเจอร์ทั้ง {bom.count} ชิ้นได้เลย</span>
+              <strong>{formatBaht(bom.total)}</strong>
+            </div>
+            <div className="bom-buy-actions">
+              {added ? (
+                <Link to="/cart" className="btn btn-outline" data-testid="bom-go-cart">ใส่แล้ว ✓ ไปที่ตะกร้า</Link>
+              ) : (
+                <button type="button" className="btn btn-outline" onClick={addAll} data-testid="bom-add-cart">
+                  ใส่ทุกชิ้นลงตะกร้า
+                </button>
+              )}
+              <button type="button" className="btn" onClick={buyAll} data-testid="bom-buy-all">
+                ซื้อทั้งหมดเลย
+              </button>
+            </div>
           </div>
         </div>
       )}

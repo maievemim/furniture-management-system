@@ -34,10 +34,11 @@ export async function searchByEmbedding(embedding, count = 6) {
   }
   if (!matches?.length) return []
   // ดึงข้อมูลเต็ม (ขนาด/โมเดล) เพื่อใช้ปุ่มดู AR และวางในห้อง
-  const { data: rows, error: rowsError } = await supabase
-    .from('products')
-    .select(PRODUCT_COLUMNS)
-    .in('id', matches.map((m) => m.id))
+  const ids = matches.map((m) => m.id)
+  let { data: rows, error: rowsError } = await supabase.from('products').select(`${PRODUCT_COLUMNS}, category`).in('id', ids)
+  if (['42703', 'PGRST204'].includes(rowsError?.code)) {
+    ;({ data: rows, error: rowsError } = await supabase.from('products').select(PRODUCT_COLUMNS).in('id', ids))
+  }
   if (rowsError) {
     console.error(rowsError)
     throw new Error('โหลดข้อมูลสินค้าไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')

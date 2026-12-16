@@ -1,5 +1,23 @@
 import { test, expect } from '@playwright/test'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { decideMatch } from '../src/lib/visualMatch.js'
+
+const CAT = JSON.parse(readFileSync('src/lib/categoryEmbeddings.json', 'utf8'))
+
+test('ตัดสินผลค้นหา: เลือกประเภทแล้วเอาชิ้นที่คล้ายที่สุดในประเภทนั้นชิ้นเดียว', () => {
+  const products = [
+    { id: 1, name: 'เก้าอี้ A', category: 'chair', similarity: 0.7 },
+    { id: 2, name: 'เก้าอี้ B', category: 'chair', similarity: 0.8 },
+    { id: 3, name: 'เตียง', category: 'bed', similarity: 0.6 },
+  ]
+  const r = decideMatch(CAT.chair, products, CAT)
+  expect(r).toMatchObject({ furniture: true, category: 'chair' })
+  expect(r.best.id).toBe(2)
+  // รูปที่ไม่ใช่เฟอร์นิเจอร์ → ไม่แสดงสินค้า
+  expect(decideMatch(CAT.none, products, CAT)).toEqual({ furniture: false })
+  // ประเภทที่ร้านไม่มีสินค้าจะไม่ถูกเลือก
+  expect(decideMatch(CAT.sofa, products, CAT).category).not.toBe('sofa')
+})
 
 const hasBackend =
   Boolean(process.env.BASE_URL) || Boolean(process.env.VITE_SUPABASE_URL) || existsSync('.env.local')
@@ -29,6 +47,10 @@ test.describe('ค้นหาด้วยรูป', () => {
     await expect(first).toBeVisible({ timeout: 120_000 })
     await expect(first).toContainText('CH-001')
     await expect(first.getByTestId('similarity')).toHaveText(/^คล้าย \d+%$/)
+    // แยกประเภทได้ว่าเป็นเก้าอี้ และแสดงแค่ชิ้นที่คล้ายที่สุดชิ้นเดียว (ไม่มีเตียงหรือของประเภทอื่นปน)
+    await expect(page.getByTestId('search-category')).toContainText('เก้าอี้')
+    await expect(page.getByTestId('product-card')).toHaveCount(1)
+    await expect(page.getByTestId('search-more')).toHaveAttribute('href', '/catalog?category=chair')
     await expect(first.getByTestId('view-3d')).toBeVisible()
     await first.getByTestId('place-in-room').click()
     await expect(page).toHaveURL(/\/planner$/)
