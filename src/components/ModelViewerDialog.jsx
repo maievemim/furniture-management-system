@@ -8,6 +8,8 @@ const IS_IOS =
   typeof navigator !== 'undefined' &&
   (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
 
+const IS_ANDROID = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+
 // เปิด AR Quick Look ของ Apple ตรง ๆ: ลิงก์ rel="ar" ที่มีรูปอยู่ข้างใน ชี้ไปที่ไฟล์ .usdz
 // allowsContentScaling=0 = ห้ามย่อ/ขยาย (ขนาดจริงเสมอ เหมือน ar-scale="fixed")
 function openQuickLook(usdzUrl) {
@@ -36,6 +38,26 @@ export default function ModelViewerDialog({ product, onClose }) {
   const [copied, setCopied] = useState(false)
   const [showArHelp, setShowArHelp] = useState(false)
   const [askCamera, setAskCamera] = useState(false) // หน้าต่างแจ้งก่อนเปิดกล้อง
+  const [arAppMissing, setArAppMissing] = useState(false) // Android: กดแล้วแอป AR ของ Google ไม่เปิด
+  const watchRef = useRef(null)
+
+  // Android เปิด AR ด้วยแอปของ Google (Scene Viewer) ถ้าแอปเปิดขึ้นมา หน้าเว็บจะถูกซ่อน
+  // ถ้าผ่านไป 3 วินาทีหน้าเว็บยังแสดงอยู่ แปลว่าแอปไม่เปิด → บอกวิธีแก้ (ติดตั้ง ARCore ฯลฯ)
+  function watchArAppLaunch() {
+    clearTimeout(watchRef.current)
+    let left = false
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') left = true
+    }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('blur', onHide)
+    watchRef.current = setTimeout(() => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('blur', onHide)
+      if (!left && document.visibilityState === 'visible') setArAppMissing(true)
+    }, 3000)
+  }
+  useEffect(() => () => clearTimeout(watchRef.current), [])
   const shareUrl = `${window.location.origin}/catalog?view=${encodeURIComponent(product.sku)}`
 
   // model-viewer ซ่อนปุ่ม AR เองบนอุปกรณ์ที่ไม่รองรับ → บอกผู้ใช้ให้เปิดบนมือถือแทนการซ่อนเงียบ ๆ
@@ -54,8 +76,13 @@ export default function ModelViewerDialog({ product, onClose }) {
   function launchAR() {
     setAskCamera(false)
     sessionStorage.setItem('ar-camera-ok', '1')
-    if (IS_IOS && usdzUrl) openQuickLook(usdzUrl)
-    else viewerRef.current?.activateAR()
+    setArAppMissing(false)
+    if (IS_IOS && usdzUrl) {
+      openQuickLook(usdzUrl)
+    } else {
+      viewerRef.current?.activateAR()
+      if (IS_ANDROID) watchArAppLaunch()
+    }
   }
 
   // กดปุ่ม AR: ครั้งแรกบอกก่อนว่ามือถือจะขอใช้กล้อง (เว็บอนุญาตแทนไม่ได้ ต้องให้ผู้ใช้กด "อนุญาต" เอง)
@@ -177,6 +204,34 @@ export default function ModelViewerDialog({ product, onClose }) {
           <button type="button" className="btn ar-open" onClick={openAR} data-testid="ar-open">
             ดูในห้องจริง (AR)
           </button>
+        </div>
+      )}
+      {arAppMissing && (
+        <div className="ar-note" role="alert" data-testid="ar-app-missing">
+          <p>
+            <strong>แอป AR ของ Google ไม่เปิด</strong> ลองทีละข้อ แล้วกด "ดูในห้องจริง (AR)" อีกครั้ง
+          </p>
+          <ol>
+            <li>
+              ติดตั้งหรืออัปเดต{' '}
+              <a href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noreferrer">
+                Google Play Services for AR
+              </a>
+            </li>
+            <li>
+              อัปเดตแอป{' '}
+              <a href="https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox" target="_blank" rel="noreferrer">
+                Google
+              </a>{' '}
+              และตรวจว่าแอป Google ไม่ได้ถูกปิดไว้ในการตั้งค่า
+            </li>
+            <li>
+              มือถือบางรุ่นไม่รองรับ AR ของ Google ดู{' '}
+              <a href="https://developers.google.com/ar/devices" target="_blank" rel="noreferrer">
+                รายชื่อรุ่นที่รองรับ
+              </a>
+            </li>
+          </ol>
         </div>
       )}
       {askCamera && (

@@ -169,5 +169,7 @@ test.describe('Android Chrome', () => {
     expect(href).toMatch(/^intent:\/\/arvr\.google\.com\/scene-viewer\/1\.\d\?/)
     expect(href).toMatch(/file=[^&]+\.glb/)
     expect(href).toContain('resizable=false') // ar-scale="fixed": ย่อ/ขยายไม่ได้
+    // ในเทสแอป AR ไม่ได้เปิดจริง (หน้าเว็บยังแสดงอยู่) → ต้องบอกวิธีแก้ เช่น ติดตั้ง Google Play Services for AR
+    await expect(dialog.getByTestId('ar-app-missing')).toContainText('Google Play Services for AR', { timeout: 6000 })
   })
 })
