@@ -80,6 +80,18 @@ test('กดดูแบบ 3D แล้วโหลดโมเดล .glb ไ�
   await expect(dialog).toBeHidden()
 })
 
+test('หน้าแรก: รูปประกอบทุกรูปโหลดได้ (ไม่มีรูปแตก)', async ({ page }) => {
+  await page.goto('/')
+  const imgs = page.locator('main img')
+  await expect(imgs.first()).toBeVisible()
+  for (const img of await imgs.all()) {
+    await img.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => img.evaluate((el) => el.complete && el.naturalWidth > 0), { message: await img.getAttribute('src') })
+      .toBe(true)
+  }
+})
+
 test('ลิงก์ /catalog?view=<sku> เปิดหน้าต่างดู 3D ของสินค้าชิ้นนั้น และปิดแล้วลิงก์กลับเป็นปกติ', async ({ page }) => {
   test.skip(!hasBackend, 'ยังไม่ได้ตั้งค่า Supabase')
   await page.goto('/catalog')
