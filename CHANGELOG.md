@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## ยังไม่ได้ติด tag (แก้ AR บน Android)
+
+### แก้
+- Android Chrome กดปุ่ม AR แล้วขึ้นว่าไม่รองรับ: เขียน `ar=""` ไว้ React 19 จึงตั้งเป็น property `el.ar = ""` (ค่าเท็จ) model-viewer เลยปิด AR ทุกเครื่อง (สาเหตุเดียวกับที่ iPhone เคยตรวจว่าไม่รองรับ) → `ar={true}` + test จำลอง Android ตรวจว่าเปิด Scene Viewer ด้วย `resizable=false`
+
 ## ยังไม่ได้ติด tag (แก้รูปหน้าแรก)
 
 ### แก้
