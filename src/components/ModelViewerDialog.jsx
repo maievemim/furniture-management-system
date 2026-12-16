@@ -4,6 +4,8 @@ import { formatDimensions } from '../lib/format.js'
 
 // หน้าต่างดูโมเดล 3D ของสินค้า 1 ชิ้น (หมุน/ซูมกล้องได้ แต่ขนาดโมเดลคงที่ตามของจริง)
 // โหลดไลบรารี model-viewer เฉพาะตอนเปิดครั้งแรก เพื่อไม่ให้หน้าแคตตาล็อกช้า
+// AR: Android ใช้ Scene Viewer (แอปของ Google, อ่าน texture ได้แค่ PNG/JPEG) ก่อน WebXR เพราะ WebXR ในหน้าต่าง
+// <dialog> อาจถูกชั้น dialog บังจนเห็นแต่กล้อง · iPhone ใช้ Quick Look (model-viewer แปลงเป็น USDZ ให้เอง)
 export default function ModelViewerDialog({ product, onClose }) {
   const dialogRef = useRef(null)
   const viewerRef = useRef(null)
@@ -68,7 +70,7 @@ export default function ModelViewerDialog({ product, onClose }) {
             touch-action="pan-y"
             shadow-intensity="1"
             ar=""
-            ar-modes="webxr scene-viewer quick-look"
+            ar-modes="scene-viewer webxr quick-look"
             ar-scale="fixed"
             data-testid="model-viewer"
             data-status={status}

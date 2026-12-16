@@ -6,13 +6,36 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 const mb = (bytes) => (bytes / 1024 / 1024).toFixed(1)
 
-// ตรวจไฟล์โมเดลก่อนอัปโหลด: นามสกุล .glb, ขนาดไม่เกิน 5 MB และ 4 ไบต์แรกต้องเป็น "glTF"
+// ส่วนขยายที่แอป AR ของมือถือเปิดไม่ได้ (Scene Viewer บน Android อ่าน texture ได้แค่ PNG/JPEG)
+// ถ้าไฟล์ "ต้องใช้" ส่วนขยายเหล่านี้ กล้อง AR จะเปิดแต่ไม่มีโมเดล
+const AR_UNSUPPORTED = {
+  EXT_texture_webp: 'texture แบบ WebP',
+  EXT_texture_avif: 'texture แบบ AVIF',
+  KHR_texture_basisu: 'texture แบบ KTX2',
+  EXT_meshopt_compression: 'การบีบแบบ meshopt',
+}
+
+// ตรวจไฟล์โมเดลก่อนอัปโหลด: นามสกุล .glb, ขนาดไม่เกิน 5 MB, 4 ไบต์แรกต้องเป็น "glTF"
+// และต้องไม่ใช้ส่วนขยายที่ AR บนมือถือเปิดไม่ได้
 export async function validateGlb(file) {
   if (!file) return null
   if (!/\.glb$/i.test(file.name)) return 'ไฟล์โมเดลต้องเป็นนามสกุล .glb เท่านั้น'
   if (file.size > MAX_GLB_BYTES) return `ไฟล์โมเดลใหญ่เกิน 5 MB (ไฟล์นี้ ${mb(file.size)} MB) กรุณาบีบไฟล์ด้วย gltf-transform ก่อน`
-  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer())
-  if (String.fromCharCode(...head) !== 'glTF') return 'ไฟล์นี้ไม่ใช่ไฟล์ .glb ที่ถูกต้อง'
+  const head = new DataView(await file.slice(0, 20).arrayBuffer())
+  if (head.byteLength < 20) return 'ไฟล์นี้ไม่ใช่ไฟล์ .glb ที่ถูกต้อง'
+  const magic = String.fromCharCode(...new Uint8Array(head.buffer, 0, 4))
+  if (magic !== 'glTF') return 'ไฟล์นี้ไม่ใช่ไฟล์ .glb ที่ถูกต้อง'
+  try {
+    const jsonLength = head.getUint32(12, true)
+    const json = JSON.parse(await file.slice(20, 20 + jsonLength).text())
+    const bad = (json.extensionsRequired ?? []).filter((e) => AR_UNSUPPORTED[e])
+    if (bad.length) {
+      return `ไฟล์นี้ใช้${bad.map((e) => AR_UNSUPPORTED[e]).join(' และ ')} ซึ่งดู AR บนมือถือไม่ได้ ` +
+        'กรุณาบีบไฟล์ใหม่ด้วยคำสั่ง gltf-transform jpeg (ดู docs/model-credits.md)'
+    }
+  } catch {
+    return 'ไฟล์นี้ไม่ใช่ไฟล์ .glb ที่ถูกต้อง'
+  }
   return null
 }
 

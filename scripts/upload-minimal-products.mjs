@@ -52,9 +52,13 @@ try {
     await upload(glb, modelPath, 'model/gltf-binary')
     await upload(thumb, thumbPath, 'image/webp')
 
-    const { error } = await supabase
-      .from('products')
-      .upsert({ ...p, model_path: modelPath, thumbnail_url: thumbPath, embedding: null }, { onConflict: 'sku' })
+    const row = { ...p, model_path: modelPath, thumbnail_url: thumbPath, embedding: null }
+    let { error } = await supabase.from('products').upsert(row, { onConflict: 'sku' })
+    if (error?.code === 'PGRST204') {
+      // ฐานข้อมูลยังไม่ได้รัน schema.sql รุ่นที่มีคอลัมน์ category
+      const { category, ...rest } = row
+      ;({ error } = await supabase.from('products').upsert(rest, { onConflict: 'sku' }))
+    }
     if (error) throw new Error(`บันทึก ${p.sku} ไม่สำเร็จ: ${error.message}`)
     // ลบไฟล์รุ่นก่อนที่ไม่ใช้แล้ว
     const stale = [old?.model_path, old?.thumbnail_url].filter((x) => x && x !== modelPath && x !== thumbPath)
