@@ -59,6 +59,16 @@ export async function uploadToModels(folder, sku, file) {
   return path
 }
 
+// อัปโหลดไปที่ path ที่กำหนดเอง (เช่น usdz/<ชื่อเดียวกับ .glb>.usdz)
+export async function uploadAt(path, blob, contentType) {
+  const { error } = await supabase.storage.from('models').upload(path, blob, { contentType, upsert: true })
+  if (error) {
+    console.error(error)
+    throw new Error('อัปโหลดไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')
+  }
+  return path
+}
+
 // ลบไฟล์เก่าแบบไม่บังคับ (ถ้าลบไม่ได้ก็ไม่ทำให้การบันทึกล้มเหลว)
 export async function removeFromModels(paths) {
   const list = paths.filter((p) => p && !/^https?:\/\//.test(p))

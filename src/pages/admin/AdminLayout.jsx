@@ -15,6 +15,7 @@ export default function AdminLayout() {
       <div className="page-head admin-head">
         <nav className="subnav">
           <NavLink to="/admin/products" data-testid="admin-nav-products">จัดการสินค้า</NavLink>
+          <NavLink to="/admin/orders" data-testid="admin-nav-orders">คำสั่งซื้อ</NavLink>
           <NavLink to="/admin/report" data-testid="admin-nav-report">รายงานความนิยม</NavLink>
           <NavLink to="/admin/survey" data-testid="admin-nav-survey">ผลประเมินความพึงพอใจ</NavLink>
           <NavLink to="/admin/expert" data-testid="admin-nav-expert">ผลประเมินผู้เชี่ยวชาญ</NavLink>

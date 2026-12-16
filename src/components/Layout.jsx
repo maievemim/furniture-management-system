@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import SiteHeader, { SITE_NAME } from './SiteHeader.jsx'
+import InAppBrowserBanner from './InAppBrowserBanner.jsx'
 
 export default function Layout() {
   const { pathname } = useLocation()
@@ -7,6 +8,7 @@ export default function Layout() {
 
   return (
     <div className={`app${isHome ? ' app-home' : ''}`}>
+      <InAppBrowserBanner />
       {/* หน้าแรกวางเมนูไว้บนภาพใหญ่เอง */}
       {!isHome && <SiteHeader />}
       <main className={isHome ? 'main-home' : 'main'}>

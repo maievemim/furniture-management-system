@@ -122,10 +122,12 @@ create policy "room_items_read_all"   on public.room_items for select using (tru
 create policy "room_items_insert_all" on public.room_items for insert with check (true);
 
 -- ---------- Storage bucket models (public) ----------
+-- model/vnd.usdz+zip: ไฟล์ .usdz สำหรับ AR บน iPhone (Quick Look ต้องได้ MIME นี้) เก็บที่ usdz/
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('models', 'models', true, 5242880,
-        array['model/gltf-binary', 'application/octet-stream', 'image/jpeg', 'image/png', 'image/webp'])
-on conflict (id) do update set public = true, file_size_limit = 5242880;
+        array['model/gltf-binary', 'model/vnd.usdz+zip', 'application/octet-stream', 'image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 5242880,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "models_read_all"     on storage.objects;
 drop policy if exists "models_write_admin"  on storage.objects;
@@ -184,3 +186,131 @@ drop policy if exists "expert_insert_all" on public.expert_reviews;
 drop policy if exists "expert_read_admin" on public.expert_reviews;
 create policy "expert_insert_all" on public.expert_reviews for insert with check (true);
 create policy "expert_read_admin" on public.expert_reviews for select to authenticated using (true);
+
+-- ---------- orders / order_items : สั่งซื้อสินค้า (เดโม ไม่มีการชำระเงินจริง) ----------
+-- ลูกค้าไม่ต้องสมัครสมาชิก · สร้างคำสั่งซื้อได้ทางฟังก์ชัน place_order เท่านั้น (คำนวณราคาจากตาราง products เอง
+-- ลูกค้าส่งราคามาเองไม่ได้) · id เป็น uuid ใช้เป็นลิงก์ดูคำสั่งซื้อ (/order/:id) เหมือนลิงก์แชร์ห้อง
+create table if not exists public.orders (
+  id             uuid primary key default gen_random_uuid(),
+  customer_name  text not null check (char_length(customer_name) between 2 and 100),
+  phone          text not null check (phone ~ '^0[0-9]{8,9}$'),
+  address_line   text not null check (char_length(address_line) between 5 and 300),
+  subdistrict    text not null check (char_length(subdistrict) between 1 and 100),
+  district       text not null check (char_length(district) between 1 and 100),
+  province       text not null check (char_length(province) between 1 and 100),
+  postal_code    text not null check (postal_code ~ '^[0-9]{5}$'),
+  note           text check (char_length(note) <= 500),
+  payment_method text not null check (payment_method in ('transfer', 'promptpay', 'cod')),
+  status         text not null default 'pending' check (status in ('pending', 'paid', 'shipped', 'cancelled')),
+  total          numeric(12,2) not null check (total >= 0),
+  created_at     timestamptz not null default now()
+);
+
+-- unit_price = ราคา ณ ตอนสั่งซื้อ (ราคาสินค้าเปลี่ยนภายหลังได้ แต่ยอดของคำสั่งซื้อเดิมต้องไม่เปลี่ยน)
+create table if not exists public.order_items (
+  id         bigint generated always as identity primary key,
+  order_id   uuid   not null references public.orders(id) on delete cascade,
+  product_id bigint not null references public.products(id) on delete restrict,
+  qty        int    not null check (qty between 1 and 99),
+  unit_price numeric(10,2) not null check (unit_price >= 0)
+);
+create index if not exists order_items_order_id_idx on public.order_items(order_id);
+create index if not exists order_items_product_id_idx on public.order_items(product_id);
+
+alter table public.orders      enable row level security;
+alter table public.order_items enable row level security;
+-- ไม่มี policy ให้ anon: ลูกค้าอ่าน/เขียนตารางตรง ๆ ไม่ได้ ใช้ฟังก์ชันด้านล่างแทน · แอดมินอ่านและเปลี่ยนสถานะได้
+grant select, update on public.orders to authenticated;
+grant select on public.order_items to authenticated;
+drop policy if exists "orders_admin_read"   on public.orders;
+drop policy if exists "orders_admin_update" on public.orders;
+drop policy if exists "order_items_admin_read" on public.order_items;
+create policy "orders_admin_read"   on public.orders for select to authenticated using (true);
+create policy "orders_admin_update" on public.orders for update to authenticated using (true) with check (true);
+create policy "order_items_admin_read" on public.order_items for select to authenticated using (true);
+
+-- สร้างคำสั่งซื้อ: customer = ข้อมูลลูกค้า/ที่อยู่/วิธีชำระ, items = [{ "product_id": 1, "qty": 2 }, ...]
+-- คืน { id, total } · ราคาและยอดรวมคิดจากตาราง products ในฐานข้อมูลเท่านั้น
+create or replace function public.place_order(customer jsonb, items jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_id uuid;
+  order_total numeric(12,2);
+begin
+  if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) = 0 or jsonb_array_length(items) > 50 then
+    raise exception 'ตะกร้าว่างหรือมีสินค้ามากเกินไป';
+  end if;
+  if exists (
+    select 1 from jsonb_to_recordset(items) as i(product_id bigint, qty int)
+    left join products p on p.id = i.product_id
+    where p.id is null or i.qty is null or i.qty not between 1 and 99
+  ) then
+    raise exception 'มีสินค้าในตะกร้าที่ไม่มีอยู่แล้ว หรือจำนวนไม่ถูกต้อง';
+  end if;
+
+  select sum(p.price * i.qty) into order_total
+  from jsonb_to_recordset(items) as i(product_id bigint, qty int)
+  join products p on p.id = i.product_id;
+
+  insert into orders (customer_name, phone, address_line, subdistrict, district, province, postal_code, note, payment_method, total)
+  values (
+    trim(customer->>'customer_name'), customer->>'phone', trim(customer->>'address_line'),
+    trim(customer->>'subdistrict'), trim(customer->>'district'), trim(customer->>'province'),
+    customer->>'postal_code', nullif(trim(coalesce(customer->>'note', '')), ''),
+    customer->>'payment_method', order_total
+  )
+  returning id into new_id;
+
+  insert into order_items (order_id, product_id, qty, unit_price)
+  select new_id, p.id, i.qty, p.price
+  from jsonb_to_recordset(items) as i(product_id bigint, qty int)
+  join products p on p.id = i.product_id;
+
+  return jsonb_build_object('id', new_id, 'total', order_total);
+end;
+$$;
+
+-- ดูคำสั่งซื้อจากลิงก์ /order/:id (ต้องรู้ uuid) คืนข้อมูลคำสั่งซื้อ + รายการสินค้า หรือ null
+create or replace function public.get_order(order_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'id', o.id, 'customer_name', o.customer_name, 'phone', o.phone,
+    'address_line', o.address_line, 'subdistrict', o.subdistrict, 'district', o.district,
+    'province', o.province, 'postal_code', o.postal_code, 'note', o.note,
+    'payment_method', o.payment_method, 'status', o.status, 'total', o.total, 'created_at', o.created_at,
+    'items', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'product_id', oi.product_id, 'sku', p.sku, 'name', p.name, 'qty', oi.qty,
+        'unit_price', oi.unit_price, 'thumbnail_url', p.thumbnail_url
+      ) order by oi.id)
+      from order_items oi join products p on p.id = oi.product_id
+      where oi.order_id = o.id
+    ), '[]'::jsonb)
+  )
+  from orders o where o.id = order_id;
+$$;
+
+-- จำลองการชำระเงิน (เดโม): เปลี่ยนสถานะ pending → paid ได้เฉพาะคำสั่งซื้อที่ไม่ใช่เก็บเงินปลายทาง
+create or replace function public.simulate_payment(order_id uuid)
+returns text
+language sql
+security definer
+set search_path = public
+as $$
+  update orders set status = 'paid'
+  where id = order_id and status = 'pending' and payment_method <> 'cod'
+  returning status;
+$$;
+
+grant execute on function public.place_order(jsonb, jsonb) to anon, authenticated;
+grant execute on function public.get_order(uuid) to anon, authenticated;
+grant execute on function public.simulate_payment(uuid) to anon, authenticated;

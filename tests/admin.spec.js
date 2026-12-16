@@ -195,6 +195,23 @@ test.describe('หลังล็อกอิน', () => {
     await expect(page.getByTestId('stat-rooms')).toBeVisible()
     await expect(page.getByTestId('popularity-table')).toBeVisible()
   })
+
+  test('หน้าคำสั่งซื้อเปิดได้ (ตาราง หรือยังไม่มีคำสั่งซื้อ)', async ({ page }) => {
+    await login(page)
+    await page.getByTestId('admin-nav-orders').click()
+    const view = page.getByTestId('admin-orders')
+    await expect(view).toContainText('ระบบสั่งซื้อเป็นการทดลอง')
+    await expect(view.getByTestId('order-row').first().or(view.getByTestId('orders-empty'))).toBeVisible()
+  })
+})
+
+test('ลูกค้าอ่านตารางคำสั่งซื้อ (ที่อยู่ เบอร์โทร) ผ่าน API ตรง ๆ ไม่ได้', async ({ request }) => {
+  test.skip(!process.env.VITE_SUPABASE_URL, 'ไม่มี VITE_SUPABASE_URL')
+  const headers = { apikey: process.env.VITE_SUPABASE_ANON_KEY }
+  const res = await request.get(`${process.env.VITE_SUPABASE_URL}/rest/v1/orders?select=*`, { headers })
+  // ไม่มีสิทธิ์อ่าน (401/403) หรือได้รายการว่าง ห้ามได้ข้อมูลลูกค้า
+  if (res.ok()) expect(await res.json()).toEqual([])
+  else expect([401, 403, 404]).toContain(res.status())
 })
 
 test('แก้ไขสินค้าผ่าน API โดยไม่ล็อกอินไม่ได้', async ({ request }) => {

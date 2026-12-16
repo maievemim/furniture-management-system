@@ -27,6 +27,10 @@ npx @gltf-transform/cli@4 optimize input.gltf output.glb --compress false --inst
 npx @gltf-transform/cli@4 jpeg output.glb output.glb --formats "*" --quality 85
 ```
 
+ไฟล์ AR สำหรับ iPhone: Quick Look อ่านได้แค่ `.usdz` ระบบเก็บไฟล์คู่กับโมเดลที่ `usdz/<ชื่อเดียวกับ .glb>.usdz`
+(หน้าแอดมินสร้างให้ตอนบันทึกสินค้า ส่วนสินค้าที่มีอยู่แล้วใช้ `node --env-file=.env.local scripts/generate-usdz.mjs`)
+USDZ เก็บ texture แบบไม่บีบและรูปทรงเป็นข้อความ ไฟล์จึงใหญ่กว่า .glb 2–4 เท่า ต้องไม่เกิน 5 MB (เตียงที่ปั้นเองจึงลดความละเอียดรูปทรงลง)
+
 กฎของไฟล์ที่ใช้กับ AR ได้ (หน้าอัปโหลดในแอดมินตรวจให้แล้ว):
 - texture เป็น JPEG หรือ PNG เท่านั้น ห้าม WebP / AVIF / KTX2
 - ห้ามบีบแบบ meshopt และไม่ใช้ GPU instancing (`--instance false`)
