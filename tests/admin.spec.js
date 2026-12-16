@@ -223,3 +223,51 @@ test('แก้ไขสินค้าผ่าน API โดยไม่ล็
   const res = await request.patch(`${env.VITE_SUPABASE_URL}/rest/v1/products?sku=eq.CH-001`, { headers, data: { price: 1 } })
   expect([401, 403]).toContain(res.status())
 })
+
+test.describe('จัดการผู้ดูแล', () => {
+  test.skip(!creds, 'ไม่มี ADMIN_EMAIL/ADMIN_PASSWORD')
+
+  test('เห็นบัญชีตัวเอง ลบตัวเองไม่ได้ และฟอร์มตรวจรหัสผ่านก่อนส่ง', async ({ page }) => {
+    await login(page)
+    await page.getByTestId('admin-nav-admins').click()
+    await expect(page.getByTestId('admin-admins')).toBeVisible()
+
+    const me = page.getByTestId('admin-user-row').filter({ hasText: creds.email })
+    await expect(me).toContainText('(คุณ)')
+    await expect(me.getByTestId('admin-user-delete')).toHaveCount(0)
+
+    // ยืนยันรหัสไม่ตรง: ไม่ส่งไปฐานข้อมูล
+    await page.getByTestId('pw-current').fill(creds.password)
+    await page.getByTestId('pw-new').fill('new-password-1')
+    await page.getByTestId('pw-confirm').fill('new-password-2')
+    await page.getByTestId('pw-submit').click()
+    await expect(page.getByTestId('pw-error')).toHaveText('ยืนยันรหัสผ่านไม่ตรงกัน')
+
+    // รหัสปัจจุบันผิด: ไม่เปลี่ยนรหัส
+    await page.getByTestId('pw-current').fill('wrong-password-123')
+    await page.getByTestId('pw-confirm').fill('new-password-1')
+    await page.getByTestId('pw-submit').click()
+    await expect(page.getByTestId('pw-error')).toHaveText('รหัสผ่านปัจจุบันไม่ถูกต้อง')
+
+    // เพิ่มผู้ดูแลด้วยรหัสสั้นเกิน: ไม่สร้างบัญชี
+    await page.getByTestId('new-admin-email').fill('someone@example.com')
+    await page.getByTestId('new-admin-password').fill('short')
+    await page.getByTestId('new-admin-confirm').fill('short')
+    await page.getByTestId('add-admin-submit').click()
+    await expect(page.getByTestId('add-admin-error')).toHaveText('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร')
+  })
+})
+
+test('คนที่ไม่ได้ล็อกอินเรียกฟังก์ชันจัดการผู้ดูแลไม่ได้', async ({ request }) => {
+  const env = existsSync('.env.local')
+    ? Object.fromEntries(readFileSync('.env.local', 'utf8').split(/\r?\n/).filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]))
+    : {}
+  const url = process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL
+  const key = process.env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY
+  test.skip(!url || !key, 'ไม่มีค่าเชื่อมต่อ Supabase')
+  const res = await request.post(`${url}/rest/v1/rpc/admin_list_users`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    data: {},
+  })
+  expect(res.ok()).toBe(false)
+})

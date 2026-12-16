@@ -21,6 +21,7 @@ const Cart = lazy(() => import('./pages/Cart.jsx'))
 const Checkout = lazy(() => import('./pages/Checkout.jsx'))
 const Order = lazy(() => import('./pages/Order.jsx'))
 const Orders = lazy(() => import('./pages/admin/Orders.jsx'))
+const Admins = lazy(() => import('./pages/admin/Admins.jsx'))
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="report" element={<Report />} />
             <Route path="survey" element={<SurveyReport />} />
             <Route path="expert" element={<ExpertReport />} />
+            <Route path="admins" element={<Admins />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>
