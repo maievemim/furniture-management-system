@@ -35,6 +35,7 @@ export default function ModelViewerDialog({ product, onClose }) {
   const [arAvailable, setArAvailable] = useState(null) // false = อุปกรณ์นี้เปิด AR ไม่ได้ (เช่น คอมพิวเตอร์)
   const [copied, setCopied] = useState(false)
   const [showArHelp, setShowArHelp] = useState(false)
+  const [askCamera, setAskCamera] = useState(false) // หน้าต่างแจ้งก่อนเปิดกล้อง
   const shareUrl = `${window.location.origin}/catalog?view=${encodeURIComponent(product.sku)}`
 
   // model-viewer ซ่อนปุ่ม AR เองบนอุปกรณ์ที่ไม่รองรับ → บอกผู้ใช้ให้เปิดบนมือถือแทนการซ่อนเงียบ ๆ
@@ -47,17 +48,25 @@ export default function ModelViewerDialog({ product, onClose }) {
   // ปุ่ม AR ของเราเอง (แสดงตลอด): อุปกรณ์ที่รองรับ → เปิด AR · ไม่รองรับ → บอกวิธีเปิดบนมือถือ
   // iPhone: ใช้ไฟล์ .usdz ที่เตรียมไว้เปิด Quick Look เอง ไม่พึ่งการตรวจอุปกรณ์ของ model-viewer (เคยตรวจพลาดบน Safari)
   const usdzUrl = publicModelUrl(usdzPathFor(product.model_path))
+  const canOpenAR = () => Boolean((IS_IOS && usdzUrl) || viewerRef.current?.canActivateAR)
+
+  // เปิด AR จริง (ต้องเรียกจากการกดปุ่มโดยตรง ไม่อย่างนั้น Safari/Chrome จะไม่ยอมเปิด)
+  function launchAR() {
+    setAskCamera(false)
+    sessionStorage.setItem('ar-camera-ok', '1')
+    if (IS_IOS && usdzUrl) openQuickLook(usdzUrl)
+    else viewerRef.current?.activateAR()
+  }
+
+  // กดปุ่ม AR: ครั้งแรกบอกก่อนว่ามือถือจะขอใช้กล้อง (เว็บอนุญาตแทนไม่ได้ ต้องให้ผู้ใช้กด "อนุญาต" เอง)
   function openAR() {
-    const el = viewerRef.current
-    if (IS_IOS && usdzUrl) {
-      setShowArHelp(false)
-      openQuickLook(usdzUrl)
-    } else if (el?.canActivateAR) {
-      setShowArHelp(false)
-      el.activateAR()
-    } else {
+    if (!canOpenAR()) {
       setShowArHelp(true)
+      return
     }
+    setShowArHelp(false)
+    if (sessionStorage.getItem('ar-camera-ok')) launchAR()
+    else setAskCamera(true)
   }
   const debugAR = new URLSearchParams(window.location.search).get('debug') === 'ar'
 
@@ -167,6 +176,26 @@ export default function ModelViewerDialog({ product, onClose }) {
           <button type="button" className="btn ar-open" onClick={openAR} data-testid="ar-open">
             ดูในห้องจริง (AR)
           </button>
+        </div>
+      )}
+      {askCamera && (
+        <div className="ar-note ar-camera" role="dialog" aria-label="ขอใช้กล้อง" data-testid="ar-camera">
+          <p>
+            <strong>📷 ดูในห้องจริงต้องใช้กล้องหลังของมือถือ</strong>
+          </p>
+          <ol>
+            <li>ถ้ามีหน้าต่างถามสิทธิ์ใช้กล้อง ให้กด <strong>"อนุญาต"</strong></li>
+            <li>ส่องกล้องไปที่พื้น แล้วขยับมือถือช้า ๆ จนสินค้าวางลงบนพื้น</li>
+            <li>สินค้าแสดงขนาดจริงเสมอ ย่อหรือขยายไม่ได้</li>
+          </ol>
+          <div className="btn-row">
+            <button type="button" className="btn" onClick={launchAR} data-testid="ar-start">
+              เปิดกล้อง
+            </button>
+            <button type="button" className="btn btn-outline" onClick={() => setAskCamera(false)}>
+              ยกเลิก
+            </button>
+          </div>
         </div>
       )}
       {debugAR && (

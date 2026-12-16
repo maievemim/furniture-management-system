@@ -114,6 +114,11 @@ test.describe('iPhone', () => {
     await page.getByTestId('view-3d').first().click()
     const dialog = page.getByTestId('model-dialog')
     await dialog.getByTestId('ar-open').click()
+    // ครั้งแรกต้องบอกก่อนว่าจะขอใช้กล้อง ยังไม่เปิด AR
+    await expect(dialog.getByTestId('ar-camera')).toContainText('อนุญาต')
+    expect(await page.evaluate(() => window.__arClicks)).toHaveLength(0)
+    await dialog.getByTestId('ar-start').click()
+    await expect(dialog.getByTestId('ar-camera')).toHaveCount(0)
     const clicks = await page.evaluate(() => window.__arClicks)
     expect(clicks).toHaveLength(1)
     expect(clicks[0]).toMatchObject({ rel: 'ar', hasImg: true })
