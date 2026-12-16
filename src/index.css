@@ -628,3 +628,17 @@ fieldset.survey-section legend { padding: 0; float: left; width: 100%; }
 .ioc-note { margin-top: 0.25rem; }
 .ioc-pass { color: var(--ok-text); font-weight: 600; }
 .ioc-fail { color: var(--danger-text); font-weight: 600; }
+
+/* ---------- พิมพ์ / บันทึก PDF หน้าผลประเมิน (ใส่เล่มโครงงาน) ---------- */
+@media print {
+  @page { size: A4; margin: 15mm; }
+  .topbar, .footer, .inapp-banner, .admin-head, .no-print { display: none !important; }
+  body, .app, .main { background: #fff !important; }
+  .main { max-width: none; padding: 0; }
+  .panel { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+  .table-scroll { overflow: visible; }
+  .table th, .table td { white-space: normal; }
+  .table tr { break-inside: avoid; }
+  .survey-demo, .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  a { color: inherit; text-decoration: none; }
+}
