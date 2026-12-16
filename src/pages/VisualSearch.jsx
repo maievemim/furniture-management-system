@@ -18,6 +18,9 @@ function splitMatches(results) {
   return { matches: results.filter(isMatch), others: results.filter((p) => !isMatch(p)) }
 }
 
+// test ตั้ง window.__searchStallMs ให้สั้นลงได้ (จำลองอาการค้างโดยไม่ต้องรอ 60 วินาที)
+const stallMs = () => window.__searchStallMs ?? 60_000
+
 // /search ค้นหาสินค้าด้วยรูป: ถ่ายหรือเลือกรูปเฟอร์นิเจอร์ → AI (CLIP ใน browser) หาสินค้าที่หน้าตาคล้ายที่สุด 6 อันดับ
 // รูปของลูกค้าไม่ถูกส่งออกจากเครื่อง ส่งไปแค่ตัวเลข 512 ค่าเพื่อเทียบกับสินค้า
 export default function VisualSearch() {
@@ -30,6 +33,8 @@ export default function VisualSearch() {
   const cameraRef = useRef(null)
   const fileRef = useRef(null)
   const clipRef = useRef(null)
+  const lastActivityRef = useRef(Date.now()) // เวลาที่ AI มีความคืบหน้าล่าสุด
+  const searchIdRef = useRef(0) // ผลค้นหาที่มาช้าหลังหมดเวลาแล้วจะถูกทิ้ง
 
   // โหลดโมเดล AI ทันทีที่เปิดหน้านี้ (เฉพาะหน้านี้เท่านั้น)
   useEffect(() => {
@@ -37,7 +42,10 @@ export default function VisualSearch() {
     import('../lib/clip.js')
       .then((clip) => {
         clipRef.current = clip
-        return clip.loadClip((pct) => active && setAi((s) => (s.status === 'loading' ? { ...s, pct } : s)))
+        return clip.loadClip((pct) => {
+          lastActivityRef.current = Date.now()
+          if (active) setAi((s) => (s.status === 'loading' ? { ...s, pct } : s))
+        })
       })
       .then(() => active && setAi({ status: 'ready', pct: 100 }))
       .catch((err) => {
@@ -50,6 +58,20 @@ export default function VisualSearch() {
   }, [])
 
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview])
+
+  // ตัวเฝ้า: ถ้า AI ไม่มีความคืบหน้าเลย 60 วินาทีระหว่างค้นหา (เคยค้างตอนเตรียมโมเดลบนเครื่องที่ทำงานหนัก)
+  // หยุดรอแล้วบอกผู้ใช้ แทนการค้างไม่มีกำหนด · นับใหม่ทุกครั้งที่ดาวน์โหลดคืบหน้า เน็ตช้าจึงไม่โดนตัด
+  useEffect(() => {
+    if (status !== 'searching') return
+    const timer = setInterval(() => {
+      if (Date.now() - lastActivityRef.current > stallMs()) {
+        searchIdRef.current++
+        setError('AI ใช้เวลานานผิดปกติ กรุณารีเฟรชหน้าแล้วลองใหม่อีกครั้ง (ถ้ายังไม่ได้ ลองปิดแอปอื่นที่เปิดอยู่)')
+        setStatus('error')
+      }
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [status])
 
   async function onPick(e) {
     const file = e.target.files?.[0]
@@ -69,6 +91,8 @@ export default function VisualSearch() {
     setResults([])
     setError('')
     setStatus('searching')
+    lastActivityRef.current = Date.now()
+    const id = ++searchIdRef.current
     try {
       const clip = clipRef.current ?? (await import('../lib/clip.js'))
       let vec
@@ -78,10 +102,13 @@ export default function VisualSearch() {
         console.error(e2)
         throw new Error('อ่านรูปนี้ไม่ได้ กรุณาลองรูปอื่น (รองรับ .jpg, .png, .webp)')
       }
+      lastActivityRef.current = Date.now()
       const list = await searchByEmbedding(vec, 6)
+      if (id !== searchIdRef.current) return // หมดเวลาหรือมีการค้นหาใหม่แล้ว
       setResults(list)
       setStatus('done')
     } catch (err2) {
+      if (id !== searchIdRef.current) return
       setError(err2.message)
       setStatus('error')
     }
