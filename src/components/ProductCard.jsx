@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useCartStore } from '../store/cartStore.js'
 import { publicModelUrl } from '../lib/supabase.js'
 import { formatBaht, formatDimensions } from '../lib/format.js'
 import { useRoomStore } from '../store/roomStore.js'
@@ -9,6 +11,8 @@ export default function ProductCard({ product: p, onView, similarity }) {
   const navigate = useNavigate()
   const setStoreProducts = useRoomStore((s) => s.setProducts)
   const addItem = useRoomStore((s) => s.addItem)
+  const addToCart = useCartStore((s) => s.add)
+  const [added, setAdded] = useState(false)
 
   function placeInRoom() {
     setStoreProducts([p])
@@ -46,6 +50,17 @@ export default function ProductCard({ product: p, onView, similarity }) {
             วางในห้อง
           </button>
         </div>
+        <button
+          type="button"
+          className="btn btn-outline card-cart"
+          onClick={() => {
+            addToCart(p.id)
+            setAdded(true)
+          }}
+          data-testid="add-to-cart"
+        >
+          {added ? 'ใส่แล้ว ✓' : 'ใส่ตะกร้า'}
+        </button>
       </div>
     </li>
   )

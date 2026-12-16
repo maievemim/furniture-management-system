@@ -17,6 +17,10 @@ const Survey = lazy(() => import('./pages/Survey.jsx'))
 const VisualSearch = lazy(() => import('./pages/VisualSearch.jsx'))
 const ExpertReview = lazy(() => import('./pages/ExpertReview.jsx'))
 const ExpertReport = lazy(() => import('./pages/admin/ExpertReport.jsx'))
+const Cart = lazy(() => import('./pages/Cart.jsx'))
+const Checkout = lazy(() => import('./pages/Checkout.jsx'))
+const Order = lazy(() => import('./pages/Order.jsx'))
+const Orders = lazy(() => import('./pages/admin/Orders.jsx'))
 
 export default function App() {
   return (
@@ -28,12 +32,16 @@ export default function App() {
           <Route path="search" element={<VisualSearch />} />
           <Route path="planner" element={<RoomPlanner />} />
           <Route path="room/:id" element={<SharedRoom />} />
+          <Route path="cart" element={<Cart />} />
+          <Route path="checkout" element={<Checkout />} />
+          <Route path="order/:id" element={<Order />} />
           <Route path="survey" element={<Survey />} />
           <Route path="expert" element={<ExpertReview />} />
           <Route path="admin/login" element={<Login />} />
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<Navigate to="products" replace />} />
             <Route path="products" element={<Products />} />
+            <Route path="orders" element={<Orders />} />
             <Route path="report" element={<Report />} />
             <Route path="survey" element={<SurveyReport />} />
             <Route path="expert" element={<ExpertReport />} />
